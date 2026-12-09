@@ -609,7 +609,7 @@ function demarrerAppli() {
 
 function brancher() {
   $('btn-valider-cle').onclick = validerCle;
-  $('champ-cle').onkeydown = (e) => e.key === 'Enter' && validerCle();
+  $('champ-cle').onkeydown = (e) => { if (e.key === 'Enter') validerCle(); }; // pas de « return false » : ça bloquerait la saisie sur ordinateur
   $('form-profil').onsubmit = enregistrerProfil;
   $('btn-nouvelle').onclick = () => {
     $('carte-sujet').hidden = true;
