@@ -1,0 +1,544 @@
+{
+  "mise_a_jour": "2026-12-09",
+  "notice": "Liste modifiable. periode = recent (sept-déc 2026, tiré en priorité), 2026 (année), classique (toujours possible). a_verifier = true : faits à vérifier avant usage.",
+  "themes": {
+    "politique": "Politique",
+    "societe": "Société",
+    "securite": "Sécurité / Justice",
+    "international": "International / Défense",
+    "economie": "Économie / Social",
+    "environnement": "Environnement",
+    "numerique": "Numérique",
+    "sport-culture": "Sport / Culture"
+  },
+  "sujets": [
+    {
+      "id": "vie-chere-17-octobre",
+      "theme": "securite",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Le 17 octobre, la mobilisation contre la vie chère a dégénéré dans plusieurs villes. Comment concilier le droit de manifester et le maintien de l'ordre ?",
+      "contexte": "Des centaines de milliers de personnes ont manifesté contre la vie chère le 17 octobre 2026. Des violences et des pillages ont eu lieu, et la mairie de Limoges a été incendiée. Environ 2 400 personnes ont été interpellées et près de 1 000 policiers et gendarmes blessés. Le droit de manifester est une liberté fondamentale, mais il est encadré (déclaration en préfecture, interdiction possible en cas de trouble grave)."
+    },
+    {
+      "id": "mouvement-lyceen-etudiant",
+      "theme": "societe",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Depuis fin septembre, lycéens et étudiants se mobilisent sur leurs conditions d'études. Que révèle ce mouvement sur la jeunesse d'aujourd'hui ?",
+      "contexte": "Un mouvement lycéen et étudiant s'est développé à partir de fin septembre 2026 : coût de la vie étudiante, logement, moyens des établissements. Ces mobilisations prennent souvent la forme de blocages d'établissements. La précarité étudiante est un sujet récurrent depuis la crise sanitaire."
+    },
+    {
+      "id": "greve-fonction-publique",
+      "theme": "economie",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Le 1er décembre, la fonction publique était en grève pour le dégel du point d'indice. Les fonctionnaires sont-ils les oubliés du pouvoir d'achat ?",
+      "contexte": "Les syndicats de la fonction publique ont appelé à la grève le 1er décembre 2026 pour obtenir le dégel du point d'indice, qui sert de base au calcul des traitements. Le même jour, le Smic a été revalorisé de 1,6 %. L'État cherche par ailleurs à réduire son déficit. Les militaires, dont les gendarmes, ne peuvent pas faire grève."
+    },
+    {
+      "id": "retour-inflation",
+      "theme": "economie",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "L'inflation est repartie à la hausse cet automne. Quelles conséquences pour les Français et que peut faire l'État ?",
+      "contexte": "L'inflation a atteint environ 3,4 % sur un an en octobre 2026, tirée notamment par les prix de l'énergie et des carburants. Elle touche d'abord les ménages modestes et les habitants des zones rurales, plus dépendants de la voiture. Les leviers possibles : chèques énergie, blocage de prix, baisse de taxes, mais avec un budget contraint."
+    },
+    {
+      "id": "budget-2027-dette",
+      "theme": "politique",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Le budget 2027 a été rejeté en première lecture à l'Assemblée. La dette publique est-elle devenue un danger pour la France ?",
+      "contexte": "Le 4 novembre 2026, l'Assemblée nationale a rejeté en première lecture le projet de budget 2027 du gouvernement Lecornu. Sans majorité absolue, le gouvernement peine à faire adopter ses textes. La dette publique avoisine 119 % du PIB et la charge des intérêts devient l'un des premiers postes de dépenses de l'État."
+    },
+    {
+      "id": "presidentielle-2027",
+      "theme": "politique",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "À quelques mois de la présidentielle de 2027, quels sont selon vous les principaux enjeux de cette élection ?",
+      "contexte": "La présidentielle est prévue les 18 avril et 2 mai 2027. Emmanuel Macron, qui a fait deux mandats consécutifs, ne peut pas se représenter. Le Rassemblement national est en tête des sondages et Marine Le Pen est candidate. Les thèmes dominants : pouvoir d'achat, sécurité, immigration, dette."
+    },
+    {
+      "id": "sarkozy-appel",
+      "theme": "securite",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Nicolas Sarkozy a été condamné en appel dans l'affaire du financement libyen. Que dit cette affaire du rapport entre la justice et les responsables politiques ?",
+      "contexte": "Le 30 novembre 2026, la cour d'appel a condamné l'ancien président Nicolas Sarkozy à 5 ans de prison pour association de malfaiteurs dans le dossier du financement libyen de sa campagne de 2007. Il s'est pourvu en cassation. Il avait déjà été condamné dans d'autres affaires (Bismuth, Bygmalion). Certains dénoncent un « gouvernement des juges », d'autres saluent l'égalité de tous devant la loi."
+    },
+    {
+      "id": "ukraine-decembre",
+      "theme": "international",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "La guerre en Ukraine se poursuit malgré les négociations de paix. Quelle doit être la place de l'Europe dans ce conflit ?",
+      "contexte": "Début décembre 2026, la Russie a de nouveau frappé Kiev, alors que des négociations de paix sont en cours. L'Union européenne soutient l'Ukraine financièrement et militairement et maintient des sanctions contre la Russie. La question de garanties de sécurité européennes pour l'Ukraine reste centrale. La guerre a commencé le 24 février 2022."
+    },
+    {
+      "id": "midterms-usa",
+      "theme": "international",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Les républicains ont été battus aux élections de mi-mandat américaines. Quelles conséquences pour la France et l'Europe ?",
+      "contexte": "Lors des élections de mi-mandat du 3 novembre 2026, le Parti républicain de Donald Trump a subi une défaite. Ces élections renouvellent la Chambre des représentants et un tiers du Sénat. Elles peuvent freiner la politique du président, notamment sur les droits de douane, l'OTAN ou le soutien à l'Ukraine."
+    },
+    {
+      "id": "defense-europeenne-dissuasion",
+      "theme": "international",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "La France propose de coopérer avec ses partenaires européens sur la dissuasion nucléaire. L'Europe doit-elle assurer seule sa défense ?",
+      "contexte": "Le 3 décembre 2026, une coopération entre la France et le Danemark en matière de dissuasion nucléaire a été annoncée. La France est la seule puissance nucléaire de l'Union européenne. Face à la menace russe et aux doutes sur l'engagement américain, les pays européens augmentent leurs budgets militaires et parlent de « réarmement »."
+    },
+    {
+      "id": "fausses-convocations",
+      "theme": "numerique",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Les escroqueries aux fausses convocations judiciaires se multiplient. Comment mieux protéger la population contre la cybercriminalité ?",
+      "contexte": "Des escrocs envoient par courriel de fausses convocations au nom de la police, de la gendarmerie ou de la justice, en accusant la victime d'infractions graves pour lui extorquer de l'argent. La gendarmerie dispose d'unités spécialisées dans le cyber (ComCyberMI) et la plateforme cybermalveillance.gouv.fr aide les victimes. La prévention auprès des personnes âgées est essentielle."
+    },
+    {
+      "id": "panne-orange-2g",
+      "theme": "numerique",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Panne géante du réseau Orange, fin de la 2G : notre dépendance aux réseaux de communication est-elle devenue une fragilité ?",
+      "contexte": "Le 21 octobre 2026, une panne géante du réseau Orange a perturbé les communications, y compris certains appels d'urgence. La 2G doit s'arrêter le 15 décembre 2026, ce qui concerne d'anciens téléphones, des alarmes et des téléassistances. Les numéros d'urgence (17, 112, 18, 15) doivent rester joignables en toutes circonstances."
+    },
+    {
+      "id": "secheresse-nappes",
+      "theme": "environnement",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "À l'automne, les nappes phréatiques restent très basses. Faut-il changer notre façon d'utiliser l'eau ?",
+      "contexte": "Après l'été 2026, le plus chaud jamais enregistré, les nappes phréatiques sont restées très basses à l'automne dans une grande partie de la France. Les préfets prennent des arrêtés de restriction d'usage de l'eau, dont le respect peut être contrôlé par la gendarmerie et l'Office français de la biodiversité. Les conflits d'usage (agriculture, bassines, particuliers) se multiplient."
+    },
+    {
+      "id": "narcotrafic-marseille",
+      "theme": "securite",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "Le narcotrafic gagne du terrain en France, jusque dans les villes moyennes. Comment lutter efficacement contre ce phénomène ?",
+      "contexte": "Des réseaux comme la DZ Mafia à Marseille recrutent de plus en plus de mineurs, parfois via les réseaux sociaux, pour guetter, vendre ou même tuer. Le procès du meurtre de Mehdi Kessaci, frère d'un militant anti-drogue, a marqué l'opinion. Les ports comme Dunkerque ou Le Havre sont des points d'entrée de la cocaïne. Une loi de 2025 a renforcé la lutte contre le narcotrafic."
+    },
+    {
+      "id": "ia-souveraine",
+      "theme": "numerique",
+      "periode": "recent",
+      "a_verifier": true,
+      "question": "L'Europe veut développer une intelligence artificielle souveraine. L'IA est-elle une chance ou une menace ?",
+      "contexte": "L'Union européenne a lancé une initiative pour une IA souveraine, afin de ne pas dépendre des géants américains et chinois. L'IA transforme l'emploi et facilite la création de deepfakes (fausses vidéos ou voix), utilisés pour la désinformation et les escroqueries. Le règlement européen sur l'IA (AI Act) encadre les usages à risque."
+    },
+    {
+      "id": "violences-femmes",
+      "theme": "societe",
+      "periode": "recent",
+      "a_verifier": false,
+      "question": "Le 25 novembre est la journée internationale contre les violences faites aux femmes. Comment mieux protéger les victimes ?",
+      "contexte": "Chaque année en France, plus d'une centaine de femmes sont tuées par leur conjoint ou ex-conjoint. Les violences conjugales représentent une part importante des interventions des gendarmes. Outils existants : téléphone grave danger, bracelet anti-rapprochement, ordonnance de protection, numéro 3919, plainte possible à l'hôpital. L'accueil des victimes en brigade est un enjeu majeur."
+    },
+    {
+      "id": "guerre-iran-ormuz",
+      "theme": "international",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "La guerre contre l'Iran et le blocage du détroit d'Ormuz ont fait flamber les prix de l'énergie. Quelles leçons la France doit-elle en tirer ?",
+      "contexte": "Depuis le 28 février 2026, les États-Unis et Israël sont en guerre contre l'Iran. Le blocage du détroit d'Ormuz, par où passe une grande partie du pétrole mondial, a provoqué une flambée des carburants : le gazole a dépassé 2 € le litre en France. L'énergie reste durablement plus chère, ce qui pose la question de l'indépendance énergétique."
+    },
+    {
+      "id": "municipales-2026",
+      "theme": "politique",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "L'abstention a atteint un record au premier tour des municipales de mars. Comment expliquer le désintérêt des Français pour la vie politique ?",
+      "contexte": "Aux municipales de mars 2026, la gauche a conservé Paris, Lyon et Marseille, le RN a progressé et Éric Ciotti a remporté Nice. L'abstention a battu un record au premier tour. Le maire reste pourtant l'élu préféré des Français, et beaucoup de petites communes peinent à trouver des candidats."
+    },
+    {
+      "id": "le-pen-appel",
+      "theme": "politique",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "Marine Le Pen a été condamnée en appel mais reste éligible pour 2027. Un juge doit-il pouvoir empêcher un candidat de se présenter à une élection ?",
+      "contexte": "En première instance (mars 2025), Marine Le Pen avait été condamnée dans l'affaire des assistants parlementaires européens du FN avec une peine d'inéligibilité immédiate. Le 7 juillet 2026, la cour d'appel l'a condamnée, mais sans l'empêcher de se présenter à la présidentielle de 2027. Le débat oppose l'exemplarité des élus et la liberté de choix des électeurs."
+    },
+    {
+      "id": "loi-ripost",
+      "theme": "securite",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "La loi RIPOST sur la sécurité du quotidien a été promulguée en août. Qu'est-ce qu'elle change concrètement pour les gendarmes ?",
+      "contexte": "Promulguée le 18 août 2026, la loi RIPOST vise les nuisances du quotidien : tirs de mortiers d'artifice, usage détourné du protoxyde d'azote, rodéos urbains et motorisés, rave-parties illégales. Elle renforce les sanctions et les moyens d'intervention. Les gendarmes, très présents en zone rurale et périurbaine, sont directement concernés par les rodéos et les rave-parties."
+    },
+    {
+      "id": "reseaux-sociaux-mineurs",
+      "theme": "numerique",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "Faut-il interdire les réseaux sociaux aux moins de 15 ans ?",
+      "contexte": "Une loi sur les réseaux sociaux et les mineurs a été adoptée le 21 juillet 2026, mais l'interdiction pour les moins de 15 ans a été censurée par le Conseil constitutionnel. Le téléphone portable est interdit au lycée depuis la rentrée 2026 (il l'était déjà au collège). Harcèlement, exposition à la violence, troubles du sommeil et de l'attention sont pointés du doigt."
+    },
+    {
+      "id": "plaintes-violences-mineurs",
+      "theme": "securite",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "Le réexamen des plaintes pour violences sexuelles sur mineurs a conduit à des centaines d'incarcérations. Comment mieux recueillir la parole des enfants victimes ?",
+      "contexte": "Depuis juin 2026, le réexamen d'anciennes plaintes pour violences sexuelles sur mineurs a conduit à plus de 900 incarcérations. Cela pose la question des plaintes mal traitées ou classées trop vite. Les enquêteurs disposent de salles d'audition adaptées aux enfants (salles Mélanie) et de formations spécifiques. Les crimes sexuels sur mineurs ont un délai de prescription allongé."
+    },
+    {
+      "id": "ete-incendies",
+      "theme": "environnement",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "L'été 2026 a été le plus chaud jamais enregistré en France, avec des incendies géants. Quel rôle pour la gendarmerie face aux catastrophes climatiques ?",
+      "contexte": "L'été 2026 a battu le record de chaleur en France. Des incendies géants ont ravagé les Landes et la Gironde. Lors des incendies, la gendarmerie évacue les populations, boucle les zones, sécurise les routes, protège les biens contre les pillages et enquête sur l'origine des feux (souvent humaine, parfois criminelle)."
+    },
+    {
+      "id": "g7-evian",
+      "theme": "international",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "La gendarmerie a sécurisé le G7 d'Évian en juin. À quoi servent encore ces grands sommets internationaux ?",
+      "contexte": "Le sommet du G7 (Allemagne, Canada, États-Unis, France, Italie, Japon, Royaume-Uni) s'est tenu à Évian du 15 au 17 juin 2026, sous présidence française. Sa sécurisation a mobilisé des milliers de gendarmes (escadrons de gendarmerie mobile, GIGN, contrôles aux frontières). Les critiques reprochent à ces sommets d'être un « club des riches » qui produit peu de décisions concrètes."
+    },
+    {
+      "id": "bleus-coupe-du-monde",
+      "theme": "sport-culture",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "Les Bleus ont terminé 4e de la Coupe du monde et l'ère Deschamps s'achève. Le sport peut-il encore rassembler la nation ?",
+      "contexte": "La Coupe du monde 2026 s'est déroulée aux États-Unis, au Canada et au Mexique, avec 48 équipes pour la première fois. L'équipe de France a terminé 4e. Didier Deschamps, sélectionneur depuis 2012 et champion du monde 2018, a quitté son poste. Les grands événements sportifs créent des moments d'unité, mais aussi des débordements à gérer pour les forces de l'ordre."
+    },
+    {
+      "id": "colere-agricole",
+      "theme": "economie",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "Dermatose nodulaire, accord avec le Mercosur : comprenez-vous la colère des agriculteurs ?",
+      "contexte": "Les agriculteurs se sont de nouveau mobilisés : l'épidémie de dermatose nodulaire contagieuse a entraîné l'abattage de troupeaux bovins, et l'accord commercial UE–Mercosur fait craindre une concurrence déloyale de produits sud-américains. Leurs actions (blocages de routes, de préfectures) mobilisent les gendarmes, souvent proches du monde rural."
+    },
+    {
+      "id": "demographie",
+      "theme": "societe",
+      "periode": "2026",
+      "a_verifier": false,
+      "question": "La France enregistre désormais plus de décès que de naissances. Est-ce un problème ?",
+      "contexte": "Pour la première fois depuis la Seconde Guerre mondiale, la France compte plus de décès que de naissances. La fécondité est d'environ 1,6 enfant par femme. Le vieillissement de la population pèse sur le financement des retraites et de la santé, et pose la question de la dépendance et de l'immigration de travail."
+    },
+    {
+      "id": "fregates-suede",
+      "theme": "international",
+      "periode": "2026",
+      "a_verifier": true,
+      "question": "La Suède achète quatre frégates françaises. L'industrie de défense est-elle un atout pour la France ?",
+      "contexte": "La Suède a choisi d'acheter quatre frégates françaises (Naval Group). La France est l'un des premiers exportateurs d'armement au monde (Rafale, sous-marins, canons Caesar). Ce secteur représente des milliers d'emplois et un outil diplomatique, mais les ventes d'armes à certains pays sont critiquées."
+    },
+    {
+      "id": "gendarmes-morts-service",
+      "theme": "securite",
+      "periode": "2026",
+      "a_verifier": false,
+      "question": "Plusieurs gendarmes sont morts en service cette année. Comment la société doit-elle reconnaître la dangerosité de ce métier ?",
+      "contexte": "Chaque année, des gendarmes perdent la vie en service : refus d'obtempérer, interventions sur des forcenés, accidents de la route, secours. Des hommages nationaux leur sont rendus. Les agressions contre les forces de l'ordre sont en hausse. Le gendarme est un militaire, disponible en permanence, ce qui implique un engagement fort de sa part et de sa famille."
+    },
+    {
+      "id": "laicite",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Qu'est-ce que la laïcité pour vous, et est-elle menacée aujourd'hui ?",
+      "contexte": "La loi de 1905 sépare les Églises et l'État : la République garantit la liberté de conscience et ne reconnaît ni ne finance aucun culte. Les agents publics, dont les gendarmes, doivent une stricte neutralité. Les débats portent sur les signes religieux à l'école (loi de 2004), l'abaya, le séparatisme (loi de 2021)."
+    },
+    {
+      "id": "immigration-integration",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "La France réussit-elle à intégrer les personnes immigrées ?",
+      "contexte": "L'immigration est l'un des sujets les plus débattus en France. L'intégration passe par la langue, l'emploi, le logement, l'école et l'adhésion aux valeurs républicaines. Les débats portent sur les régularisations, les obligations de quitter le territoire (OQTF) peu exécutées, et le contrôle des frontières, auquel participe la gendarmerie."
+    },
+    {
+      "id": "confiance-forces-ordre",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Comment renforcer la confiance entre la population et les forces de l'ordre ?",
+      "contexte": "Les sondages montrent que la gendarmerie bénéficie d'une très bonne image, mais certaines affaires de violences ou de contrôles abusifs entament la confiance, surtout chez les jeunes. Leviers : présence de proximité, caméras-piétons, déontologie, contrôle par l'IGGN, dialogue avec les habitants, brigades de contact."
+    },
+    {
+      "id": "refus-obtemperer",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les refus d'obtempérer se multiplient. Comment y répondre sans mettre de vies en danger ?",
+      "contexte": "On compte en France un refus d'obtempérer environ toutes les 20 à 30 minutes. Certains ont coûté la vie à des gendarmes, d'autres à des conducteurs ou passagers lors de tirs des forces de l'ordre, comme Nahel en 2023. L'usage de l'arme est encadré par la loi (article L.435-1 du Code de la sécurité intérieure) : absolue nécessité et stricte proportionnalité."
+    },
+    {
+      "id": "securite-routiere",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Plus de 3 000 personnes meurent chaque année sur les routes françaises. Comment faire baisser ce chiffre ?",
+      "contexte": "La mortalité routière tourne autour de 3 200 morts par an en France métropolitaine. Les principales causes : vitesse, alcool, stupéfiants, téléphone, fatigue. La gendarmerie couvre la majorité du réseau routier, où ont lieu la plupart des accidents mortels. Les outils : radars, contrôles, prévention, retrait de points, 80 km/h sur certaines routes."
+    },
+    {
+      "id": "terrorisme",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "La menace terroriste est-elle toujours aussi forte en France ?",
+      "contexte": "Depuis 2015, la France a été frappée par de nombreux attentats (Charlie Hebdo, Bataclan, Nice, Samuel Paty, Dominique Bernard). La menace a évolué : individus isolés, souvent jeunes, radicalisés sur internet. Plusieurs attentats sont déjoués chaque année. Le GIGN est l'unité d'élite de la gendarmerie, et l'opération Sentinelle mobilise l'armée."
+    },
+    {
+      "id": "outre-mer",
+      "theme": "politique",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les territoires d'outre-mer connaissent des crises à répétition. Que doit faire la France pour eux ?",
+      "contexte": "La Nouvelle-Calédonie a connu des émeutes meurtrières en 2024, Mayotte a été dévastée par le cyclone Chido en décembre 2024 et fait face à une forte immigration irrégulière, et les Antilles protestent contre la vie chère. La gendarmerie est très présente outre-mer, où elle est souvent la seule force de sécurité."
+    },
+    {
+      "id": "engagement-jeunes",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Faut-il rendre obligatoire un service national pour les jeunes ?",
+      "contexte": "Le service militaire obligatoire a été suspendu en 1997. Le Service national universel (SNU) n'a pas été généralisé. Un nouveau service militaire volontaire a été annoncé en 2025. Les jeunes peuvent s'engager dans la réserve opérationnelle de la gendarmerie, chez les pompiers volontaires ou en service civique."
+    },
+    {
+      "id": "deserts-medicaux",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les déserts médicaux s'étendent. Faut-il obliger les médecins à s'installer là où on manque d'eux ?",
+      "contexte": "Des millions de Français vivent dans une zone où il est difficile de trouver un médecin généraliste, surtout en milieu rural, où la gendarmerie est très présente. Le numerus clausus a été supprimé en 2021, mais ses effets prendront des années. Le débat porte sur la régulation de l'installation, la téléconsultation, et les maisons de santé."
+    },
+    {
+      "id": "logement",
+      "theme": "economie",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Se loger devient de plus en plus difficile en France. Quelles solutions proposez-vous ?",
+      "contexte": "La construction de logements neufs a fortement baissé ces dernières années, les loyers augmentent dans les grandes villes et les zones touristiques, et des millions de personnes sont mal logées. Les gendarmes sont logés en caserne par nécessité absolue de service, mais l'état de certaines casernes est critiqué."
+    },
+    {
+      "id": "union-europeenne",
+      "theme": "international",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "L'Union européenne protège-t-elle les Français ?",
+      "contexte": "L'UE compte 27 États membres. Elle a mis en place le marché unique, l'euro, l'espace Schengen et des plans de relance communs. Elle est critiquée pour sa bureaucratie et ses normes. Face à la guerre en Ukraine et à la concurrence américaine et chinoise, elle cherche à renforcer sa défense et son industrie. Les gendarmes coopèrent avec leurs homologues européens (Europol, Force de gendarmerie européenne)."
+    },
+    {
+      "id": "protection-environnement",
+      "theme": "environnement",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les atteintes à l'environnement sont-elles assez sanctionnées en France ?",
+      "contexte": "Décharges sauvages, pollution des cours d'eau, trafic d'espèces protégées, braconnage : les atteintes à l'environnement sont nombreuses. La gendarmerie dispose d'un Office central de lutte contre les atteintes à l'environnement et à la santé publique (OCLAESP). La loi Climat de 2021 a créé un délit d'écocide."
+    },
+    {
+      "id": "transition-energetique",
+      "theme": "environnement",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Nucléaire ou énergies renouvelables : quelle stratégie énergétique pour la France ?",
+      "contexte": "La France produit environ deux tiers de son électricité grâce au nucléaire. Le gouvernement a lancé la construction de nouveaux réacteurs EPR2. Les éoliennes et le solaire se développent mais suscitent parfois des oppositions locales. La flambée des prix de l'énergie a rappelé l'importance de l'indépendance énergétique."
+    },
+    {
+      "id": "voiture-electrique",
+      "theme": "environnement",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "L'Union européenne interdit la vente de voitures neuves thermiques à partir de 2035. Est-ce réaliste ?",
+      "contexte": "L'UE a prévu la fin de la vente des voitures neuves à moteur thermique en 2035, mais cet objectif est régulièrement remis en cause. Les voitures électriques restent chères, et le réseau de recharge est inégal, surtout en zone rurale. Les constructeurs européens subissent la concurrence chinoise."
+    },
+    {
+      "id": "harcelement-scolaire",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Le harcèlement scolaire est devenu un délit. Comment le combattre efficacement ?",
+      "contexte": "Depuis la loi de mars 2022, le harcèlement scolaire est un délit pouvant être puni de prison. Avec les réseaux sociaux, il se poursuit en dehors de l'école (cyberharcèlement). Plusieurs suicides d'adolescents ont marqué l'opinion. Le numéro 3018 permet de signaler les cas. Les gendarmes interviennent dans les établissements pour la prévention."
+    },
+    {
+      "id": "violences-mineurs-delinquance",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les mineurs sont de plus en plus impliqués dans des violences graves. Faut-il juger les mineurs comme des adultes ?",
+      "contexte": "La justice des mineurs privilégie l'éducatif (Code de la justice pénale des mineurs de 2021), avec une « excuse de minorité » qui réduit les peines. Des faits très violents commis par des adolescents (rixes, narcotrafic, attaques au couteau) relancent le débat. Une loi de 2025 a durci certaines règles pour les mineurs récidivistes."
+    },
+    {
+      "id": "prisons-surpopulation",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les prisons françaises sont surpeuplées. Faut-il construire plus de places ou recourir davantage aux peines alternatives ?",
+      "contexte": "Les prisons françaises comptent plus de 80 000 détenus pour environ 62 000 places, un record. La France a été condamnée par la Cour européenne des droits de l'homme pour ses conditions de détention. Les alternatives existent : bracelet électronique, travail d'intérêt général, sursis probatoire. Des prisons de haute sécurité ont été créées pour les narcotrafiquants."
+    },
+    {
+      "id": "videoprotection",
+      "theme": "numerique",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Vidéoprotection, reconnaissance faciale : jusqu'où peut-on aller au nom de la sécurité ?",
+      "contexte": "Les caméras de vidéoprotection se multiplient, y compris dans les petites communes. Pour les Jeux olympiques de 2024, la vidéosurveillance « algorithmique » a été expérimentée. La reconnaissance faciale en temps réel reste interdite en France sauf exceptions. La CNIL veille au respect de la vie privée et des libertés."
+    },
+    {
+      "id": "cyberharcelement-donnees",
+      "theme": "numerique",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Nos données personnelles sont-elles suffisamment protégées ?",
+      "contexte": "Les fuites de données se multiplient (hôpitaux, France Travail, opérateurs, mutuelles), exposant des millions de Français aux escroqueries et à l'usurpation d'identité. Le RGPD protège les données en Europe et la CNIL peut sanctionner. Les cyberattaques visent aussi les collectivités et les hôpitaux (rançongiciels)."
+    },
+    {
+      "id": "jo-heritage",
+      "theme": "sport-culture",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les Jeux olympiques de Paris 2024 ont-ils laissé un héritage durable ?",
+      "contexte": "Les JO de Paris 2024 ont été un succès populaire et sécuritaire, avec une mobilisation exceptionnelle des forces de l'ordre, dont des milliers de gendarmes. L'héritage attendu : rénovation d'équipements, Seine baignable, pratique sportive. Les critiques portent sur le coût et sur la baisse de la pratique sportive à l'école."
+    },
+    {
+      "id": "violence-stades",
+      "theme": "sport-culture",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Comment lutter contre la violence dans et autour des stades ?",
+      "contexte": "Les violences entre supporters, les jets de fumigènes et les chants discriminatoires restent fréquents dans le football. Les outils : interdictions de stade, interdictions de déplacement, fichiers de supporters violents. Le maintien de l'ordre autour des matchs mobilise beaucoup de policiers et de gendarmes mobiles."
+    },
+    {
+      "id": "culture-acces",
+      "theme": "sport-culture",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les jeunes s'éloignent-ils de la culture classique au profit des écrans ?",
+      "contexte": "Le temps passé sur les écrans augmente fortement chez les jeunes, au détriment de la lecture. Le Pass Culture, créé en 2021 pour les jeunes, a surtout servi à acheter des livres (mangas notamment) avant d'être réformé. Les musées, cinémas et festivals cherchent à attirer un public plus jeune."
+    },
+    {
+      "id": "patrimoine-notre-dame",
+      "theme": "sport-culture",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "La réouverture de Notre-Dame de Paris en 2024 a attiré des millions de visiteurs. Pourquoi le patrimoine est-il si important pour un pays ?",
+      "contexte": "Notre-Dame de Paris, ravagée par un incendie en avril 2019, a rouvert en décembre 2024 après cinq ans de travaux financés par des dons du monde entier. Le patrimoine est un pilier de l'identité nationale et du tourisme (la France est le pays le plus visité au monde). Le vol de bijoux au Louvre en octobre 2025 a posé la question de sa sécurité."
+    },
+    {
+      "id": "retraites",
+      "theme": "economie",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Faut-il travailler plus longtemps pour sauver notre système de retraite ?",
+      "contexte": "La réforme de 2023 a porté l'âge légal de départ de 62 à 64 ans, provoquant une forte mobilisation. Sa suspension a ensuite été décidée pour obtenir une stabilité politique. Le système par répartition est fragilisé par le vieillissement : il y a de moins en moins d'actifs pour chaque retraité. Les militaires bénéficient de règles spécifiques."
+    },
+    {
+      "id": "chomage-emploi",
+      "theme": "economie",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Pourquoi certains secteurs peinent-ils à recruter alors que le chômage reste élevé ?",
+      "contexte": "Le chômage est autour de 7 %, mais des secteurs comme l'hôtellerie-restauration, le bâtiment, la santé ou l'industrie manquent de bras. En cause : conditions de travail, salaires, mobilité, formation. Les armées et la gendarmerie recrutent aussi massivement chaque année et doivent fidéliser leurs personnels."
+    },
+    {
+      "id": "ruralite-services-publics",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les habitants des campagnes se sentent abandonnés par l'État. Comment maintenir les services publics en zone rurale ?",
+      "contexte": "Fermetures de bureaux de poste, de maternités, d'écoles, de gares : les territoires ruraux ont le sentiment d'être délaissés, comme l'a montré la crise des Gilets jaunes en 2018. Les maisons France Services ont été créées pour regrouper les démarches. La gendarmerie, qui couvre environ 95 % du territoire, est souvent le dernier service public présent ; de nouvelles brigades ont été créées."
+    },
+    {
+      "id": "addictions-jeunes",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Alcool, cannabis, protoxyde d'azote : comment protéger les jeunes des addictions ?",
+      "contexte": "La France est l'un des pays européens où la consommation de cannabis chez les jeunes est la plus élevée. Le protoxyde d'azote, détourné comme drogue, provoque des troubles neurologiques graves et des accidents de la route. L'amende forfaitaire délictuelle pour usage de stupéfiants (200 €) est appliquée par les forces de l'ordre."
+    },
+    {
+      "id": "legalisation-cannabis",
+      "theme": "securite",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Certains proposent de légaliser le cannabis pour casser les trafics. Qu'en pensez-vous ?",
+      "contexte": "Malgré une législation parmi les plus répressives d'Europe, la France compte de nombreux consommateurs de cannabis. Plusieurs pays (Canada, Allemagne en partie, certains États américains) l'ont légalisé. Les partisans espèrent assécher les réseaux, les opposants craignent des risques sanitaires et un déplacement des trafiquants vers d'autres drogues comme la cocaïne."
+    },
+    {
+      "id": "fin-de-vie",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Faut-il autoriser l'aide à mourir en France ?",
+      "contexte": "Une proposition de loi créant une « aide à mourir » sous conditions strictes a été débattue au Parlement à partir de 2025. Ses défenseurs invoquent le droit de choisir sa fin de vie, ses opposants craignent des dérives et réclament surtout le développement des soins palliatifs, encore insuffisants. La loi Claeys-Leonetti de 2016 autorise la sédation profonde et continue."
+    },
+    {
+      "id": "egalite-femmes-hommes",
+      "theme": "societe",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "L'égalité entre les femmes et les hommes est-elle atteinte en France ?",
+      "contexte": "À temps de travail égal, les femmes gagnent en moyenne environ 14 % de moins que les hommes (environ 4 % à poste comparable). Elles restent minoritaires aux postes de direction. La gendarmerie compte environ 22 % de femmes, et des femmes ont accédé aux plus hauts grades. Le procès des viols de Mazan (2024) a relancé le débat sur le consentement."
+    },
+    {
+      "id": "cyber-guerre-hybride",
+      "theme": "international",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "La France est-elle victime d'une guerre hybride menée par des puissances étrangères ?",
+      "contexte": "Cyberattaques, campagnes de désinformation sur les réseaux sociaux, survols de drones au-dessus de sites sensibles, ingérences dans les élections : plusieurs pays, dont la Russie, sont accusés de mener une « guerre hybride » contre les démocraties européennes. Le service Viginum surveille les ingérences numériques étrangères."
+    },
+    {
+      "id": "afrique-france",
+      "theme": "international",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "L'armée française a quitté plusieurs pays d'Afrique. La France perd-elle son influence dans le monde ?",
+      "contexte": "Depuis 2022, l'armée française a quitté le Mali, le Burkina Faso, le Niger, puis le Tchad et le Sénégal. Ces départs ont été marqués par un sentiment anti-français entretenu par des juntes militaires et des campagnes de désinformation, notamment russes. La France conserve des bases à Djibouti et cherche de nouveaux partenariats."
+    },
+    {
+      "id": "agriculture-alimentation",
+      "theme": "environnement",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Peut-on concilier agriculture productive et protection de l'environnement ?",
+      "contexte": "Les agriculteurs doivent produire assez pour nourrir la population tout en réduisant l'usage des pesticides, en préservant l'eau et la biodiversité. La loi Duplomb de 2025 a ravivé le débat sur l'acétamipride, un pesticide interdit en France depuis 2018. Le nombre d'agriculteurs diminue fortement et beaucoup partiront bientôt à la retraite."
+    },
+    {
+      "id": "instabilite-gouvernementale",
+      "theme": "politique",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Depuis la dissolution de 2024, les gouvernements se succèdent sans majorité. La Ve République est-elle encore adaptée ?",
+      "contexte": "La dissolution de l'Assemblée nationale en juin 2024 a produit une Assemblée sans majorité, divisée en trois blocs. Plusieurs Premiers ministres se sont succédé (Barnier, Bayrou, Lecornu), le gouvernement Barnier ayant été renversé par une motion de censure. Certains réclament une dose de proportionnelle ou une VIe République, d'autres défendent la stabilité des institutions de 1958."
+    },
+    {
+      "id": "referendum-democratie",
+      "theme": "politique",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Faudrait-il consulter plus souvent les Français par référendum ?",
+      "contexte": "Le dernier référendum national date de 2005 (traité constitutionnel européen, rejeté). Le référendum d'initiative citoyenne (RIC) était une revendication des Gilets jaunes. Des conventions citoyennes (climat, fin de vie) ont été organisées. Les défenseurs y voient un remède à la défiance, les opposants craignent la démagogie et des questions trop complexes."
+    },
+    {
+      "id": "taxer-hauts-patrimoines",
+      "theme": "economie",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Faut-il taxer davantage les plus riches pour réduire le déficit ?",
+      "contexte": "La « taxe Zucman », un impôt minimum de 2 % sur les patrimoines de plus de 100 millions d'euros, a été au cœur des débats budgétaires de 2025. Ses partisans parlent de justice fiscale, ses opposants craignent la fuite des capitaux et des entrepreneurs. L'impôt sur la fortune (ISF) a été remplacé en 2018 par un impôt sur la fortune immobilière (IFI)."
+    },
+    {
+      "id": "droits-de-douane",
+      "theme": "economie",
+      "periode": "classique",
+      "a_verifier": false,
+      "question": "Les États-Unis multiplient les droits de douane. Le libre-échange est-il terminé ?",
+      "contexte": "Depuis son retour au pouvoir en 2025, Donald Trump a imposé des droits de douane élevés sur de nombreux produits, y compris européens. L'Union européenne a négocié un accord prévoyant 15 % de droits sur la plupart de ses exportations. Certains secteurs français (vins et spiritueux, luxe, aéronautique) sont exposés. Le protectionnisme revient aussi dans le débat européen."
+    }
+  ]
+}

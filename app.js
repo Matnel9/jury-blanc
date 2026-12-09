@@ -1,0 +1,622 @@
+import { EntretienLive, MESSAGES_ERREUR, classerErreur } from './live.js';
+
+const VERSION = '1.1.0';
+const NOM_APPLI = 'Jury Blanc';
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+const DUREE_PREPA = 10 * 60;
+const DUREE_ENTRETIEN = 20 * 60;
+const DUREE_TEST = 2 * 60;      // mode test (réglages)
+const SEUIL_COURT = 10 * 60;    // en dessous : bilan indicatif
+const dureeEntretien = () => (lire('reglages', {}).modeTest ? DUREE_TEST : DUREE_ENTRETIEN);
+
+// ---------- Stockage local ----------
+const lire = (k, def) => { try { const v = localStorage.getItem('og_' + k); return v === null ? def : JSON.parse(v); } catch { return def; } };
+const ecrire = (k, v) => localStorage.setItem('og_' + k, JSON.stringify(v));
+
+const $ = (id) => document.getElementById(id);
+const etat = { sujets: [], themes: {}, sujet: null, notes: '', live: null, minuteur: null, wakeLock: null, bilanEnCours: null };
+
+// ---------- Utilitaires ----------
+function toast(texte, type = 'erreur', duree = 6000) {
+  const t = $('toast');
+  t.textContent = texte;
+  t.className = 'toast ' + (type === 'info' ? 'info' : '');
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (t.hidden = true), duree);
+}
+const fmt = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0')}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function afficher(id, titre) {
+  document.querySelectorAll('.ecran').forEach((e) => (e.hidden = e.id !== 'ecran-' + id));
+  $('titre-ecran').textContent = titre || NOM_APPLI;
+  const accueil = ['accueil', 'cle'].includes(id);
+  $('btn-retour').hidden = accueil || id === 'entretien';
+  $('btn-reglages').hidden = id === 'cle' || id === 'entretien';
+  etat.ecran = id;
+  window.scrollTo(0, 0);
+}
+
+// ---------- Clé API & modèles ----------
+// Retire espaces, retours à la ligne, guillemets et caractères invisibles collés avec la clé.
+const nettoyerCle = (v) => String(v ?? '').replace(/[\s"'«»“”‘’`]/g, '').replace(/[^\x21-\x7e]/g, '');
+const cleApi = () => nettoyerCle(lire('cle', ''));
+async function listerModeles(cle) {
+  let r;
+  try {
+    r = await fetch(`${API}/models?pageSize=1000`, { headers: { 'x-goog-api-key': cle } });
+  } catch {
+    throw Object.assign(new Error(MESSAGES_ERREUR.reseau), { type: 'reseau' });
+  }
+  if (!r.ok) {
+    const txt = await r.text();
+    const type = r.status === 429 ? 'quota' : (r.status === 400 || r.status === 401 || r.status === 403) ? 'cle' : classerErreur(txt);
+    let raison = '';
+    try { raison = JSON.parse(txt).error?.message || ''; } catch {}
+    throw Object.assign(new Error(MESSAGES_ERREUR[type] + (type === 'cle' ? '' : ` (${r.status})`)), { type, raison });
+  }
+  const { models = [] } = await r.json();
+  return models.map((m) => ({ id: m.name.replace('models/', ''), nom: m.displayName, methodes: m.supportedGenerationMethods || [] }));
+}
+
+const PREF_LIVE = [/^gemini-4-live$/, /^gemini-3\.8-live$/, /live/, /native-audio/];
+const PREF_TEXTE = [/^gemini-3\.8-flash$/, /^gemini-3\.6-flash$/, /^gemini-3-flash/, /^gemini-4-(carbon|neon|hydrogen)$/, /flash$/, /flash/, /pro/];
+
+function choisirModeles(modeles) {
+  const live = modeles.filter((m) => m.methodes.includes('bidiGenerateContent') && !/translate|tts|image|transcribe|robotics/i.test(m.id));
+  const texte = modeles.filter((m) => m.methodes.includes('generateContent') && !/live|tts|image|embedding|audio|robotics|computer|lite|gemma|aqa|learnlm|transcribe|banana|lyria|antigravity|research|customtools|argon/i.test(m.id));
+  const trier = (liste, prefs) => [...liste].sort((a, b) => {
+    const r = (m) => { const i = prefs.findIndex((p) => p.test(m.id)); return i < 0 ? 99 : i; };
+    return r(a) - r(b);
+  });
+  return { live: trier(live, PREF_LIVE).map((m) => m.id), texte: trier(texte, PREF_TEXTE).map((m) => m.id) };
+}
+
+async function validerCle() {
+  const cle = nettoyerCle($('champ-cle').value);
+  const msg = $('msg-cle');
+  msg.className = 'message';
+  if (!cle) { msg.textContent = 'Colle ta clé dans le champ ci-dessus.'; msg.classList.add('erreur'); return; }
+  msg.textContent = 'Vérification…';
+  $('btn-valider-cle').disabled = true;
+  try {
+    const modeles = await listerModeles(cle);
+    const choix = choisirModeles(modeles);
+    if (!choix.live.length) throw Object.assign(new Error('Clé valide, mais aucun modèle vocal Gemini Live n\'est accessible avec elle.'), { type: 'modele' });
+    ecrire('cle', cle);
+    ecrire('modeles', choix);
+    const r = lire('reglages', {});
+    if (!choix.live.includes(r.modeleLive)) r.modeleLive = choix.live[0];
+    if (!choix.texte.includes(r.modeleTexte)) r.modeleTexte = choix.texte[0];
+    ecrire('reglages', r);
+    msg.textContent = '✅ Clé valide et enregistrée.';
+    msg.classList.add('ok');
+    $('champ-cle').value = '';
+    setTimeout(demarrerAppli, 700);
+  } catch (e) {
+    msg.textContent = (e.type === 'cle' ? 'Clé refusée par Google. Vérifie que tu l\'as copiée en entier.' : e.message)
+      + (e.raison ? ` — Réponse de Google : « ${e.raison} »` : '');
+    msg.classList.add('erreur');
+  } finally {
+    $('btn-valider-cle').disabled = false;
+  }
+}
+
+// ---------- Profil ----------
+function remplirProfil() {
+  const p = lire('profil', {});
+  for (const el of $('form-profil').elements) if (el.name && p[el.name] != null) el.value = p[el.name];
+}
+function enregistrerProfil(ev) {
+  ev.preventDefault();
+  const p = Object.fromEntries(new FormData($('form-profil')).entries());
+  ecrire('profil', p);
+  toast('Profil enregistré', 'info', 2000);
+  allerAccueil();
+}
+
+// ---------- Sujets ----------
+async function chargerSujets() {
+  const r = await fetch('sujets.json', { cache: 'no-cache' });
+  const d = await r.json();
+  etat.sujets = d.sujets;
+  etat.themes = d.themes;
+  const sel = $('filtre-theme');
+  for (const [k, v] of Object.entries(d.themes)) sel.add(new Option(v, k));
+}
+
+function tirerSujet() {
+  const theme = $('filtre-theme').value;
+  const dernier = lire('dernierSujet', null);
+  const recents = lire('historique', []).slice(0, 15).map((h) => h.sujetId);
+  let pool = etat.sujets.filter((s) => (!theme || s.theme === theme) && s.id !== dernier);
+  const frais = pool.filter((s) => !recents.includes(s.id));
+  if (frais.length) pool = frais;
+  if (!pool.length) { toast('Aucun autre sujet dans ce thème.'); return; }
+  const poids = { recent: 3, '2026': 2, classique: 1 };
+  const total = pool.reduce((t, s) => t + (poids[s.periode] || 1), 0);
+  let x = Math.random() * total;
+  const s = pool.find((s) => (x -= poids[s.periode] || 1) < 0) || pool[pool.length - 1];
+  etat.sujet = s;
+  ecrire('dernierSujet', s.id);
+  $('sujet-theme').textContent = etat.themes[s.theme] || s.theme;
+  $('sujet-question').textContent = s.question;
+  $('sujet-contexte').textContent = s.contexte;
+  $('sujet-verif').hidden = !s.a_verifier;
+  $('carte-sujet').hidden = false;
+  $('btn-commencer-prepa').hidden = false;
+  $('btn-tirer').textContent = '🎲 Tirer un autre sujet';
+}
+
+// ---------- Préparation ----------
+function lancerMinuteur(duree, elId, surFin, surTick) {
+  clearInterval(etat.minuteur);
+  const fin = Date.now() + duree * 1000;
+  const tick = () => {
+    const reste = Math.round((fin - Date.now()) / 1000);
+    $(elId).textContent = fmt(reste);
+    $(elId).classList.toggle('alerte', reste <= 60);
+    surTick?.(duree - reste, reste);
+    if (reste <= 0) { clearInterval(etat.minuteur); surFin(); }
+  };
+  tick();
+  etat.minuteur = setInterval(tick, 500);
+}
+
+function commencerPrepa() {
+  $('prepa-question').textContent = etat.sujet.question;
+  $('notes').value = '';
+  afficher('prepa', 'Préparation');
+  demanderWakeLock();
+  lancerMinuteur(DUREE_PREPA, 'chrono-prepa', () => {
+    navigator.vibrate?.([300, 150, 300]);
+    toast('Temps de préparation écoulé !', 'info');
+    finPrepa();
+  });
+}
+function finPrepa() {
+  clearInterval(etat.minuteur);
+  etat.notes = $('notes').value;
+  $('transcription').innerHTML = '';
+  $('chrono-entretien').textContent = fmt(dureeEntretien());
+  $('debug').hidden = !lire('reglages', {}).debug;
+  $('debug').textContent = 'Debug : entretien non démarré';
+  $('chrono-entretien').classList.remove('alerte');
+  $('etat-entretien').textContent = 'Quand tu es prêt, entre dans la salle.';
+  $('btn-demarrer-entretien').hidden = false;
+  $('btn-demarrer-entretien').disabled = false;
+  $('btn-stop-entretien').hidden = true;
+  afficher('entretien', 'Entretien');
+  $('btn-retour').hidden = false;
+}
+
+// ---------- Entretien ----------
+async function instructionsJury() {
+  const r = await fetch('jury-prompt.md', { cache: 'no-cache' });
+  const base = await r.text();
+  const p = lire('profil', {});
+  const s = etat.sujet;
+  return `${base}
+
+---
+## PROFIL DU CANDIDAT (à utiliser pour tes questions)
+- Prénom : ${p.prenom || 'non renseigné'}
+- Âge : ${p.age || 'non renseigné'}
+- Concours visé : ${p.concours || 'sous-officier de gendarmerie'}
+- Parcours : ${p.parcours || 'non renseigné'}
+- Passions : ${p.passions || 'non renseigné'}
+- Sports : ${p.sports || 'non renseigné'}
+- Engagements : ${p.engagements || 'non renseigné'}
+- Motivation déclarée : ${p.motivation || 'non renseigné'}
+
+## SUJET TIRÉ AU SORT PAR LE CANDIDAT
+Question : « ${s.question} »
+Contexte factuel (pour toi, ne le lis pas au candidat) : ${s.contexte}
+
+## NOTES DE PRÉPARATION DU CANDIDAT (10 minutes)
+${etat.notes.trim() || '(aucune note)'}
+
+## DURÉE
+${lire('reglages', {}).modeTest
+    ? "MODE TEST : l'entretien ne dure que 2 minutes. Fais un accueil très bref, demande au candidat de se présenter, pose UNE question sur le sujet, puis conclus quand on te le signale."
+    : "L'entretien dure 20 minutes."}
+Tu recevras des messages commençant par « NOTE INTERNE » : ils viennent de l'organisation, pas du candidat. Ne les lis JAMAIS à voix haute, ne les cite pas, n'y fais pas allusion : contente-toi d'adapter ton rythme.`;
+}
+
+// Retire les repères internes que le jury aurait prononcés par erreur
+const nettoyerReplique = (t) => t.replace(/\[[^\]]*\]/g, '').replace(/NOTE INTERNE[^.]*\./gi, '').replace(/\s{2,}/g, ' ').trim();
+
+function afficherTranscription(journal, cible = $('transcription')) {
+  cible.innerHTML = journal.map((l) => ({ ...l, texte: nettoyerReplique(l.texte) })).filter((l) => l.texte)
+    .map((l) => `<div class="bulle ${l.role}"><b>${l.role === 'jury' ? 'Jury' : 'Vous'}</b>${esc(l.texte)}</div>`).join('');
+  cible.scrollTop = cible.scrollHeight;
+}
+
+async function demanderWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !etat.wakeLock) {
+      etat.wakeLock = await navigator.wakeLock.request('screen');
+      etat.wakeLock.addEventListener('release', () => (etat.wakeLock = null));
+    }
+  } catch {}
+}
+function libererWakeLock() { etat.wakeLock?.release().catch(() => {}); etat.wakeLock = null; }
+
+async function demarrerEntretien() {
+  if (!navigator.onLine) { toast(MESSAGES_ERREUR.reseau); return; }
+  $('btn-demarrer-entretien').disabled = true;
+  const reglages = lire('reglages', {});
+  const duree = dureeEntretien();
+  const reperes = new Set();
+  let finDemandee = false;
+  const live = new EntretienLive({
+    debug: !!reglages.debug,
+    onMicroMuet: () => toast('🎙 Le micro ne capte aucun son. Sur Mac : Réglages Système → Confidentialité et sécurité → Micro → active Chrome, puis recharge la page. Sur téléphone : autorise le micro pour ce site.', 'erreur', 15000),
+    cle: cleApi(),
+    modele: reglages.modeleLive,
+    voix: reglages.voix || 'Charon',
+    instructions: await instructionsJury(),
+    onEtat: (t) => ($('etat-entretien').textContent = t),
+    onTexte: (j) => afficherTranscription(j),
+    onNiveau: (p) => ($('niveau-micro').style.width = Math.min(100, p * 250) + '%'),
+    onErreur: (type) => {
+      toast(MESSAGES_ERREUR[type] || MESSAGES_ERREUR.autre);
+      if (live.journal.length > 2) terminerEntretien(); else annulerEntretien();
+    },
+    onTourFini: () => {
+      const dernier = [...live.journal].reverse().find((l) => l.role === 'jury');
+      if (reperes.has('fin') && dernier && /au revoir|entretien est terminé/i.test(dernier.texte)) live.aDitAuRevoir = true;
+      if (finDemandee || live.aDitAuRevoir) setTimeout(terminerEntretien, 2500);
+    },
+    onPret: () => {
+      $('btn-demarrer-entretien').hidden = true;
+      $('btn-stop-entretien').hidden = false;
+      $('btn-retour').hidden = true;
+      etat.debutEntretien = Date.now();
+      etat.dureePrevue = duree;
+      const avertFin = duree >= 10 * 60 ? 60 : 30;
+      lancerMinuteur(duree, 'chrono-entretien', () => {
+        finDemandee = true;
+        live.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : le temps est écoulé. Si ce n\'est pas déjà fait, conclus en une phrase et dis au revoir.');
+        if (live.aDitAuRevoir) setTimeout(terminerEntretien, 1500);
+        setTimeout(terminerEntretien, 20000); // filet de sécurité
+      }, (ecoule) => {
+        const min = Math.floor(ecoule / 60);
+        if (duree >= 10 * 60 && [5, 10, 15].includes(min) && !reperes.has(min)) {
+          reperes.add(min);
+          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : ${min} minutes écoulées sur ${duree / 60}.`);
+        }
+        if (ecoule >= duree - avertFin && !reperes.has('fin')) {
+          reperes.add('fin');
+          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : il reste ${avertFin === 60 ? 'une minute' : '30 secondes'}. Passe à la conclusion.`);
+        }
+      });
+    },
+  });
+  etat.live = live;
+  demarrerDebug(live);
+  // Sauvegarde continue : si l'appli se ferme ou plante, la transcription n'est pas perdue.
+  clearInterval(etat.sauvegarde);
+  etat.sauvegarde = setInterval(() => {
+    if (live.journal.length) ecrire('seanceEnCours', construireSeance(live));
+  }, 5000);
+  try {
+    await demanderWakeLock();
+    await live.demarrer();
+  } catch (e) {
+    toast(e.message || MESSAGES_ERREUR.autre);
+    annulerEntretien();
+  }
+}
+
+function demarrerDebug(live) {
+  clearInterval(etat.debugTimer);
+  if (!lire('reglages', {}).debug) return;
+  const el = $('debug');
+  el.hidden = false;
+  const maj = () => {
+    const j = live.journal;
+    const nbCand = j.filter((l) => l.role === 'candidat').length;
+    const nbJury = j.filter((l) => l.role === 'jury').length;
+    const s = live.stats;
+    const ok = (b) => (b ? '✅ oui' : '❌ non');
+    el.innerHTML = `<b>Debug</b>
+      Micro actif : ${ok(live.micActif())} · niveau ${Math.round(s.niveau * 100)} % (max ${Math.round(s.niveauMax * 100)} %)<br>
+      Son détecté : ${ok(s.sonDetecte)} · paquets audio envoyés : ${s.paquetsEnvoyes}<br>
+      Connexion jury : ${live.prete ? '✅ ouverte' : '⏳ fermée / en cours'} · reconnexions : ${s.reconnexions} · modèle ${esc(live.o.modele)}<br>
+      Phrases transcrites du candidat : <b>${nbCand}</b> · réponses du jury : <b>${nbJury}</b>`;
+    if (live.arretVolontaire) clearInterval(etat.debugTimer);
+  };
+  maj();
+  etat.debugTimer = setInterval(maj, 500);
+}
+
+function annulerEntretien() {
+  clearInterval(etat.minuteur);
+  clearInterval(etat.debugTimer);
+  clearInterval(etat.sauvegarde);
+  localStorage.removeItem('og_seanceEnCours');
+  etat.live?.arreter();
+  etat.live = null;
+  libererWakeLock();
+  $('btn-demarrer-entretien').hidden = false;
+  $('btn-demarrer-entretien').disabled = false;
+  $('btn-stop-entretien').hidden = true;
+  $('etat-entretien').textContent = 'Entretien non démarré.';
+}
+
+function construireSeance(live) {
+  return {
+    id: etat.debutEntretien || Date.now(),
+    date: new Date().toISOString(),
+    sujetId: etat.sujet.id,
+    theme: etat.sujet.theme,
+    question: etat.sujet.question,
+    notes: etat.notes,
+    // Durée réelle = temps écoulé au chrono (plafonné à la durée prévue)
+    dureeSec: Math.min(etat.dureePrevue || DUREE_ENTRETIEN, Math.round((Date.now() - (etat.debutEntretien || Date.now())) / 1000)),
+    dureePrevueSec: etat.dureePrevue || DUREE_ENTRETIEN,
+    transcription: live.journal.map((l) => ({ ...l, texte: nettoyerReplique(l.texte) })).filter((l) => l.texte),
+    reconnexions: live.stats.reconnexions,
+    bilan: null,
+  };
+}
+
+function terminerEntretien() {
+  if (!etat.live) return;
+  clearInterval(etat.minuteur);
+  clearInterval(etat.debugTimer);
+  clearInterval(etat.sauvegarde);
+  const live = etat.live;
+  etat.live = null;
+  live.arreter();
+  libererWakeLock();
+  const seance = construireSeance(live);
+  localStorage.removeItem('og_seanceEnCours');
+  const h = lire('historique', []);
+  h.unshift(seance);
+  ecrire('historique', h.slice(0, 60));
+  ouvrirBilan(seance.id);
+}
+
+// ---------- Bilan ----------
+const CRITERES = [
+  ['motivation', 'Motivation'],
+  ['culture_generale', 'Culture générale'],
+  ['expression', 'Faculté d\'expression'],
+  ['raisonnement', 'Raisonnement'],
+  ['equilibre_emotionnel', 'Équilibre émotionnel'],
+];
+
+const SCHEMA_BILAN = {
+  type: 'OBJECT',
+  properties: {
+    ...Object.fromEntries(CRITERES.map(([k]) => [k, { type: 'OBJECT', properties: { note: { type: 'NUMBER' }, commentaire: { type: 'STRING' } }, required: ['note', 'commentaire'] }])),
+    note_globale: { type: 'NUMBER' },
+    synthese: { type: 'STRING' },
+    points_forts: { type: 'ARRAY', items: { type: 'STRING' } },
+    points_a_travailler: { type: 'ARRAY', items: { type: 'STRING' } },
+    conseils: { type: 'ARRAY', items: { type: 'STRING' } },
+    questions_difficiles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { question: { type: 'STRING' }, pourquoi: { type: 'STRING' } }, required: ['question', 'pourquoi'] } },
+  },
+  required: [...CRITERES.map(([k]) => k), 'note_globale', 'synthese', 'points_forts', 'points_a_travailler', 'conseils', 'questions_difficiles'],
+};
+
+async function genererBilan(seance) {
+  const p = lire('profil', {});
+  const transcript = seance.transcription.map((l) => `${l.role === 'jury' ? 'JURY' : 'CANDIDAT'} : ${l.texte.trim()}`).join('\n');
+  const prompt = `Tu es un examinateur expérimenté du concours de la gendarmerie nationale. Évalue l'oral d'entraînement ci-dessous de façon honnête, exigeante et bienveillante, en français, en tutoyant le candidat.
+
+Critères officiels, chacun noté sur 20 : motivation, culture générale, faculté d'expression, raisonnement, équilibre émotionnel.
+- Base-toi UNIQUEMENT sur ce que le candidat a réellement dit dans la transcription (cite-le brièvement si utile).
+- La transcription est automatique : ignore les petites fautes de transcription, ne pénalise pas l'orthographe.
+- Si l'entretien a été très court ou interrompu, dis-le dans la synthèse et note ce qui a pu être observé.
+- note_globale = moyenne des 5 notes, arrondie à 0,5.
+- 3 conseils concrets et actionnables pour la prochaine fois.
+- questions_difficiles : les questions du jury où il a été le moins à l'aise (hésitations, réponses vagues, erreurs), avec pourquoi.
+
+Concours visé : ${p.concours || 'sous-officier'}
+Sujet tiré : « ${seance.question} »
+Notes de préparation : ${seance.notes || '(aucune)'}
+Durée réelle de l'entretien : ${fmt(seance.dureeSec)} (minutes:secondes) sur 20 minutes à l'épreuve réelle.
+${seance.dureeSec < SEUIL_COURT ? "ENTRETIEN COURT : ce bilan est indicatif. Évalue uniquement ce qui a pu être observé, sans pénaliser la brièveté de l'entretien lui-même ; commence la synthèse par « Entretien court, bilan indicatif. »" : ''}
+${seance.transcription.some((l) => l.role === 'candidat') ? '' : "ATTENTION : aucune parole du candidat n'a été transcrite (problème de micro probable). Dis-le clairement dans la synthèse et mets des notes de 0 en expliquant qu'elles ne sont pas significatives."}
+
+TRANSCRIPTION :
+${transcript || '(vide)'}`;
+
+  const reglages = lire('reglages', {});
+  const candidats = [reglages.modeleTexte, ...(lire('modeles', {}).texte || [])].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 4);
+  let derniere;
+  for (const modele of candidats) {
+    let r;
+    try {
+      r = await fetch(`${API}/models/${modele}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleApi() },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA_BILAN, temperature: 0.4 },
+        }),
+      });
+    } catch { throw Object.assign(new Error(MESSAGES_ERREUR.reseau), { type: 'reseau' }); }
+    if (r.ok) {
+      const d = await r.json();
+      const txt = d.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '';
+      try { return JSON.parse(txt); } catch { derniere = { type: 'autre' }; continue; }
+    }
+    const t = await r.text();
+    derniere = { type: r.status === 429 ? 'quota' : classerErreur(t, r.status), status: r.status };
+    if (derniere.type === 'cle') break;
+  }
+  throw Object.assign(new Error(MESSAGES_ERREUR[derniere?.type] || MESSAGES_ERREUR.autre), derniere);
+}
+
+function rendreBilan(seance) {
+  const b = seance.bilan;
+  const li = (arr) => `<ul>${(arr || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const court = seance.dureeSec < SEUIL_COURT;
+  $('bilan-contenu').innerHTML = `
+    ${court ? `<div class="bandeau">⏱ Entretien court (${esc(fmt(seance.dureeSec))}), bilan indicatif.</div>` : ''}
+    <div class="bloc"><p class="aide">${esc(new Date(seance.date).toLocaleString('fr-FR'))} · ${esc(fmt(seance.dureeSec))}</p>
+      <h3>${esc(seance.question)}</h3></div>
+    <p class="note-globale">${esc(b.note_globale)}/20</p>
+    <p class="aide" style="text-align:center">Notes indicatives générées par IA sur les 5 critères de l'épreuve, pas la grille officielle du jury.</p>
+    <div class="bloc"><p style="margin:0">${esc(b.synthese)}</p></div>
+    <div class="bloc"><h3>Notes par critère</h3><div class="notes-grille">
+      ${CRITERES.map(([k, nom]) => `<span>${nom}</span><strong>${esc(b[k]?.note)}/20</strong>
+        <div class="barre"><span style="width:${Math.max(0, Math.min(100, (b[k]?.note || 0) * 5))}%"></span></div>
+        <span class="aide" style="grid-column:1/-1;margin-bottom:8px">${esc(b[k]?.commentaire)}</span>`).join('')}
+    </div></div>
+    <div class="bloc"><h3>👍 Points forts</h3>${li(b.points_forts)}</div>
+    <div class="bloc"><h3>🛠 Points à travailler</h3>${li(b.points_a_travailler)}</div>
+    <div class="bloc"><h3>🎯 3 conseils concrets</h3>${li(b.conseils)}</div>
+    <div class="bloc"><h3>😬 Où tu as été le moins à l'aise</h3><ul>${(b.questions_difficiles || []).map((q) => `<li><strong>${esc(q.question)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>`;
+}
+
+async function ouvrirBilan(id) {
+  const h = lire('historique', []);
+  const seance = h.find((x) => x.id === id);
+  if (!seance) return allerAccueil();
+  etat.seanceBilan = id;
+  afficher('bilan', 'Bilan');
+  $('bilan-transcription').hidden = true;
+  afficherTranscription(seance.transcription, $('bilan-transcription'));
+  $('btn-reessayer-bilan').hidden = true;
+  if (seance.bilan) return rendreBilan(seance);
+  $('bilan-contenu').innerHTML = '<div class="bloc"><h3>⏳ Le jury délibère…</h3><p class="aide">Analyse de ta transcription (20 à 40 secondes).</p></div>';
+  try {
+    seance.bilan = await genererBilan(seance);
+    const h2 = lire('historique', []);
+    const i = h2.findIndex((x) => x.id === id);
+    if (i >= 0) { h2[i].bilan = seance.bilan; ecrire('historique', h2); }
+    if (etat.seanceBilan === id) rendreBilan(seance);
+  } catch (e) {
+    $('bilan-contenu').innerHTML = `<div class="bloc"><h3>Bilan indisponible</h3><p>${esc(e.message)}</p><p class="aide">La transcription est sauvegardée : tu pourras relancer le bilan plus tard depuis l'historique.</p></div>`;
+    $('btn-reessayer-bilan').hidden = false;
+  }
+}
+
+// ---------- Historique ----------
+function afficherHistorique() {
+  const h = lire('historique', []);
+  afficher('historique', 'Historique');
+  const notes = h.filter((s) => s.bilan).map((s) => s.bilan.note_globale).reverse();
+  if (notes.length >= 2) {
+    const W = 320, H = 140, pad = 24;
+    const x = (i) => pad + (i * (W - 2 * pad)) / (notes.length - 1);
+    const y = (n) => H - pad - (n / 20) * (H - 2 * pad);
+    const pts = notes.map((n, i) => `${x(i)},${y(n)}`).join(' ');
+    $('graphique').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Progression des notes">
+      <line x1="${pad}" x2="${W - pad}" y1="${y(10)}" y2="${y(10)}" stroke="#c4cbd8" stroke-dasharray="4"/>
+      <text x="2" y="${y(10) + 4}" font-size="10" fill="#5a6475">10</text>
+      <text x="2" y="${y(20) + 4}" font-size="10" fill="#5a6475">20</text>
+      <polyline points="${pts}" fill="none" stroke="#0b1f3a" stroke-width="3"/>
+      ${notes.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="4" fill="#c9a227"/>`).join('')}
+    </svg>`;
+  } else $('graphique').innerHTML = '';
+  $('liste-historique').innerHTML = h.length
+    ? h.map((s) => `<li data-id="${s.id}"><span class="note">${s.bilan ? esc(s.bilan.note_globale) + '/20' : '—'}</span>
+        <span class="date">${esc(new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span><br>
+        ${esc(s.question)}</li>`).join('')
+    : '<p class="aide">Aucun entraînement pour l\'instant.</p>';
+}
+
+// ---------- Réglages ----------
+function afficherReglages() {
+  const r = lire('reglages', {});
+  const m = lire('modeles', { live: [], texte: [] });
+  const remplir = (sel, liste, val) => {
+    sel.innerHTML = '';
+    for (const id of liste) sel.add(new Option(id, id, false, id === val));
+  };
+  remplir($('choix-modele-live'), m.live, r.modeleLive);
+  remplir($('choix-modele-texte'), m.texte, r.modeleTexte);
+  $('choix-voix').value = r.voix || 'Charon';
+  $('mode-test').checked = !!r.modeTest;
+  $('mode-debug').checked = !!r.debug;
+  $('version').textContent = `Version ${VERSION}`;
+  afficher('reglages', 'Réglages');
+}
+function majReglage(cle, val) { const r = lire('reglages', {}); r[cle] = val; ecrire('reglages', r); }
+
+// ---------- Navigation ----------
+function allerAccueil() {
+  const p = lire('profil', {});
+  $('bonjour').textContent = p.prenom ? `Bonjour ${p.prenom} 👋` : 'Bonjour 👋';
+  afficher('accueil');
+}
+
+function recupererSeanceInterrompue() {
+  const s = lire('seanceEnCours', null);
+  if (!s) return;
+  localStorage.removeItem('og_seanceEnCours');
+  const h = lire('historique', []);
+  if (!h.some((x) => x.id === s.id)) {
+    h.unshift(s);
+    ecrire('historique', h.slice(0, 60));
+    toast('Un entretien interrompu a été récupéré dans l\'historique : tu peux y voir sa transcription et son bilan.', 'info', 8000);
+  }
+}
+
+function demarrerAppli() {
+  recupererSeanceInterrompue();
+  if (!lire('cle')) return afficher('cle', 'Clé API');
+  if (!lire('profil')) { remplirProfil(); afficher('profil', 'Mon profil'); $('btn-retour').hidden = true; return; }
+  allerAccueil();
+}
+
+function brancher() {
+  $('btn-valider-cle').onclick = validerCle;
+  $('champ-cle').onkeydown = (e) => e.key === 'Enter' && validerCle();
+  $('form-profil').onsubmit = enregistrerProfil;
+  $('btn-nouvelle').onclick = () => {
+    $('carte-sujet').hidden = true;
+    $('btn-commencer-prepa').hidden = true;
+    $('btn-tirer').textContent = '🎲 Tirer un sujet';
+    afficher('tirage', 'Tirage au sort');
+  };
+  $('btn-tirer').onclick = tirerSujet;
+  $('btn-commencer-prepa').onclick = commencerPrepa;
+  $('btn-fin-prepa').onclick = finPrepa;
+  $('btn-demarrer-entretien').onclick = demarrerEntretien;
+  $('btn-stop-entretien').onclick = terminerEntretien;
+  $('btn-historique').onclick = afficherHistorique;
+  $('btn-profil').onclick = () => { remplirProfil(); afficher('profil', 'Mon profil'); };
+  $('btn-retour-accueil').onclick = allerAccueil;
+  $('btn-voir-transcription').onclick = () => ($('bilan-transcription').hidden = !$('bilan-transcription').hidden);
+  $('btn-reessayer-bilan').onclick = () => ouvrirBilan(etat.seanceBilan);
+  $('liste-historique').onclick = (e) => { const li = e.target.closest('li[data-id]'); if (li) ouvrirBilan(Number(li.dataset.id)); };
+  $('btn-reglages').onclick = afficherReglages;
+  $('btn-retour').onclick = () => {
+    clearInterval(etat.minuteur);
+    if (etat.live) annulerEntretien();
+    libererWakeLock();
+    allerAccueil();
+  };
+  $('btn-changer-cle').onclick = () => { $('msg-cle').textContent = ''; afficher('cle', 'Changer de clé'); $('btn-retour').hidden = !lire('cle'); };
+  $('btn-modif-profil').onclick = () => { remplirProfil(); afficher('profil', 'Mon profil'); };
+  $('choix-voix').onchange = (e) => majReglage('voix', e.target.value);
+  $('mode-test').onchange = (e) => majReglage('modeTest', e.target.checked);
+  $('mode-debug').onchange = (e) => majReglage('debug', e.target.checked);
+  $('choix-modele-live').onchange = (e) => majReglage('modeleLive', e.target.value);
+  $('choix-modele-texte').onchange = (e) => majReglage('modeleTexte', e.target.value);
+  $('btn-effacer-historique').onclick = () => {
+    const b = $('btn-effacer-historique');
+    if (b.dataset.confirmer) { ecrire('historique', []); delete b.dataset.confirmer; b.textContent = '🗑 Effacer l\'historique'; toast('Historique effacé', 'info', 2000); }
+    else { b.dataset.confirmer = '1'; b.textContent = '⚠️ Appuie encore pour confirmer'; }
+  };
+  // Le Wake Lock saute quand l'appli passe en arrière-plan : on le redemande au retour.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ['prepa', 'entretien'].includes(etat.ecran)) demanderWakeLock();
+  });
+  window.addEventListener('offline', () => etat.live && toast('Connexion perdue… tentative de reprise.', 'info'));
+}
+
+// ---------- Démarrage ----------
+brancher();
+chargerSujets().catch(() => toast('Impossible de charger la liste des sujets.'));
+demarrerAppli();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+window.__og = { etat, lire, ecrire, tirerSujet, choisirModeles }; // pour les tests

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jury Blanc">
+  <meta name="description" content="Entraînement à l'oral du concours de gendarmerie avec un jury vocal (outil non officiel).">
+  <title>Jury Blanc</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="btn-retour" aria-label="Retour" hidden>‹</button>
+    <h1 id="titre-ecran">Jury Blanc</h1>
+    <button class="icon-btn" id="btn-reglages" aria-label="Réglages" hidden>⚙</button>
+  </header>
+
+  <main>
+    <!-- 1. Clé API -->
+    <section class="ecran" id="ecran-cle" hidden>
+      <h2>Bienvenue 👋</h2>
+      <p>Pour faire parler le jury, l'appli a besoin d'une <strong>clé API Gemini</strong>. Elle reste uniquement sur ce téléphone.</p>
+      <label for="champ-cle">Coller la clé API</label>
+      <input id="champ-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé ici">
+      <button class="btn principal" id="btn-valider-cle">Vérifier et enregistrer</button>
+      <p class="message" id="msg-cle" role="status"></p>
+      <details>
+        <summary>Où trouver une clé ?</summary>
+        <p>Sur <strong>aistudio.google.com</strong> → « Get API key » → « Create API key ». Copie-la puis colle-la ici.</p>
+      </details>
+    </section>
+
+    <!-- 2. Profil -->
+    <section class="ecran" id="ecran-profil" hidden>
+      <h2>Ton profil</h2>
+      <p class="aide">Le jury s'en sert pour te poser des questions personnalisées. Rempli une seule fois.</p>
+      <form id="form-profil">
+        <label>Prénom <input name="prenom" required></label>
+        <label>Âge <input name="age" type="number" inputmode="numeric" min="16" max="60"></label>
+        <label>Concours visé
+          <select name="concours">
+            <option>Sous-officier de gendarmerie (SOG)</option>
+            <option>Gendarme adjoint volontaire (GAV)</option>
+            <option>Officier de gendarmerie (EOGN)</option>
+            <option>Corps de soutien technique et administratif (CSTAGN)</option>
+            <option>Autre</option>
+          </select>
+        </label>
+        <label>Parcours scolaire et professionnel <textarea name="parcours" rows="3" placeholder="Bac pro…, BTS…, emplois, stages…"></textarea></label>
+        <label>Passions <textarea name="passions" rows="2"></textarea></label>
+        <label>Sports pratiqués <textarea name="sports" rows="2"></textarea></label>
+        <label>Engagements (bénévolat, pompier volontaire, réserve…) <textarea name="engagements" rows="2"></textarea></label>
+        <label>Pourquoi la gendarmerie ? <textarea name="motivation" rows="3"></textarea></label>
+        <button class="btn principal" type="submit">Enregistrer</button>
+      </form>
+    </section>
+
+    <!-- 3. Accueil -->
+    <section class="ecran" id="ecran-accueil" hidden>
+      <h2 id="bonjour">Bonjour</h2>
+      <p class="aide">Une séance = 10 min de préparation + 20 min d'entretien avec le jury.</p>
+      <button class="btn principal grand" id="btn-nouvelle">🎲 Nouvel entraînement</button>
+      <button class="btn" id="btn-historique">📈 Historique</button>
+      <button class="btn" id="btn-profil">👤 Mon profil</button>
+    </section>
+
+    <!-- 4. Tirage -->
+    <section class="ecran" id="ecran-tirage" hidden>
+      <label for="filtre-theme">Thème</label>
+      <select id="filtre-theme"><option value="">Tous les thèmes</option></select>
+      <button class="btn principal" id="btn-tirer">🎲 Tirer un sujet</button>
+      <article class="carte-sujet" id="carte-sujet" hidden>
+        <p class="badge" id="sujet-theme"></p>
+        <h3 id="sujet-question"></h3>
+        <p id="sujet-contexte" class="contexte"></p>
+        <p class="avert" id="sujet-verif" hidden>⚠️ Faits à vérifier</p>
+      </article>
+      <button class="btn principal grand" id="btn-commencer-prepa" hidden>⏱ Commencer la préparation (10 min)</button>
+    </section>
+
+    <!-- 5. Préparation -->
+    <section class="ecran" id="ecran-prepa" hidden>
+      <div class="chrono" id="chrono-prepa">10:00</div>
+      <p class="sujet-rappel" id="prepa-question"></p>
+      <label for="notes">Mes notes</label>
+      <textarea id="notes" rows="10" placeholder="Idées, plan, chiffres, exemples…"></textarea>
+      <button class="btn principal grand" id="btn-fin-prepa">✅ J'ai fini, passer à l'entretien</button>
+    </section>
+
+    <!-- 6. Entretien -->
+    <section class="ecran" id="ecran-entretien" hidden>
+      <div class="chrono" id="chrono-entretien">20:00</div>
+      <p class="etat" id="etat-entretien">Prêt</p>
+      <div class="niveau" aria-hidden="true"><span id="niveau-micro"></span></div>
+      <div class="debug" id="debug" hidden></div>
+      <div class="transcription" id="transcription" aria-live="polite"></div>
+      <button class="btn principal grand" id="btn-demarrer-entretien">🎙 Entrer dans la salle</button>
+      <button class="btn danger" id="btn-stop-entretien" hidden>⏹ Terminer l'entretien</button>
+      <p class="aide">Parle normalement, le jury t'entend en continu. Tu peux lui couper la parole.</p>
+    </section>
+
+    <!-- 7. Bilan -->
+    <section class="ecran" id="ecran-bilan" hidden>
+      <div id="bilan-contenu"></div>
+      <button class="btn" id="btn-reessayer-bilan" hidden>🔄 Relancer le bilan</button>
+      <button class="btn" id="btn-voir-transcription">📝 Voir la transcription</button>
+      <div class="transcription" id="bilan-transcription" hidden></div>
+      <button class="btn principal" id="btn-retour-accueil">🏠 Retour à l'accueil</button>
+    </section>
+
+    <!-- 8. Historique -->
+    <section class="ecran" id="ecran-historique" hidden>
+      <div id="graphique"></div>
+      <ul class="liste-historique" id="liste-historique"></ul>
+    </section>
+
+    <!-- 9. Réglages -->
+    <section class="ecran" id="ecran-reglages" hidden>
+      <h2>Réglages</h2>
+      <button class="btn" id="btn-changer-cle">🔑 Changer de clé API</button>
+      <button class="btn" id="btn-modif-profil">👤 Modifier mon profil</button>
+      <label>Voix du jury
+        <select id="choix-voix">
+          <option value="Charon">Charon (homme, grave)</option>
+          <option value="Orus">Orus (homme, ferme)</option>
+          <option value="Fenrir">Fenrir (homme)</option>
+          <option value="Kore">Kore (femme, ferme)</option>
+          <option value="Aoede">Aoede (femme)</option>
+        </select>
+      </label>
+      <label class="case"><input type="checkbox" id="mode-test"> Mode test : entretien de 2 minutes au lieu de 20</label>
+      <label class="case"><input type="checkbox" id="mode-debug"> Afficher l'indicateur de debug (micro, transcription)</label>
+      <label>Modèle vocal (avancé)
+        <select id="choix-modele-live"></select>
+      </label>
+      <label>Modèle pour le bilan (avancé)
+        <select id="choix-modele-texte"></select>
+      </label>
+      <button class="btn danger" id="btn-effacer-historique">🗑 Effacer l'historique</button>
+      <p class="aide" id="version"></p>
+    </section>
+  </main>
+
+  <footer class="mention">Jury Blanc · Outil d'entraînement non officiel, sans lien avec la Gendarmerie nationale.</footer>
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
