@@ -219,8 +219,8 @@ ${etat.notes.trim() || '(aucune note)'}
 
 ## DURÉE
 ${lire('reglages', {}).modeTest
-    ? "MODE TEST : l'entretien ne dure que 2 minutes. Fais un accueil très bref, demande au candidat de se présenter, pose UNE question sur le sujet, puis conclus quand on te le signale."
-    : "L'entretien dure 20 minutes."}
+    ? "MODE TEST : l'entretien est comprimé à 2 minutes (même structure, 6 fois plus vite). Accueil très bref, présentation du candidat, puis pose une question sur le sujet et RELANCE au moins 2 fois sur la même réponse (« Pourquoi ? », « Concrètement ? », « Un chiffre ? »). Ne conclus que quand on te le signale."
+    : "L'entretien dure 20 minutes PLEINES. Tu ne conclus jamais avant qu'une NOTE INTERNE te le demande."}
 Tu recevras des messages commençant par « NOTE INTERNE » : ils viennent de l'organisation, pas du candidat. Ne les lis JAMAIS à voix haute, ne les cite pas, n'y fais pas allusion : contente-toi d'adapter ton rythme.`;
 }
 
@@ -242,6 +242,22 @@ async function demanderWakeLock() {
   } catch {}
 }
 function libererWakeLock() { etat.wakeLock?.release().catch(() => {}); etat.wakeLock = null; }
+
+// Phases de l'entretien (bornes en minutes sur 20 min, proportionnelles en mode test)
+const PHASES = [
+  [0, 3, 'présentation du candidat (écoute-le sans l\'interrompre, puis 1 ou 2 questions sur son parcours)'],
+  [3, 8, 'exposé sur le sujet tiré (si c\'est terminé, passe à l\'approfondissement)'],
+  [8, 14, 'approfondissement du sujet : relances serrées, au moins 2 à 3 sur chaque point, contredis, interroge sur ce qui n\'a pas été abordé, lien avec le métier de gendarme'],
+  [14, 18, 'parcours, motivation, connaissance de la gendarmerie (grades, statut militaire, devoir de réserve, valeurs) et mises en situation de terrain avec complications enchaînées'],
+  [18, 20, 'question déstabilisante finale, puis mot de la fin'],
+];
+function noteTemps(ecoule, duree) {
+  const eq = (ecoule / duree) * 20; // minutes équivalentes sur 20
+  const ph = PHASES.find(([a, b]) => eq >= a && eq < b) || PHASES[PHASES.length - 1];
+  const m = Math.floor(ecoule / 60), sec = Math.round(ecoule % 60);
+  const t = duree >= 10 * 60 ? `${m} minutes` : `${m} min ${sec} s`;
+  return `NOTE INTERNE (ne pas lire à voix haute) : ${t} écoulées sur ${duree / 60} minutes. Phase en cours : ${ph[2]}. NE CONCLUS PAS : l'entretien continue, enchaîne avec une nouvelle question ou une relance.`;
+}
 
 async function demarrerEntretien() {
   if (!navigator.onLine) { toast(MESSAGES_ERREUR.reseau); return; }
@@ -267,7 +283,12 @@ async function demarrerEntretien() {
     onTourFini: () => {
       const dernier = [...live.journal].reverse().find((l) => l.role === 'jury');
       if (reperes.has('fin') && dernier && /au revoir|entretien est terminé/i.test(dernier.texte)) live.aDitAuRevoir = true;
-      if (finDemandee || live.aDitAuRevoir) setTimeout(terminerEntretien, 2500);
+      if (finDemandee || live.aDitAuRevoir) { setTimeout(terminerEntretien, 2500); return; }
+      // Le jury a conclu trop tôt : l'appli seule décide de la fin, on le relance.
+      const ecoule = (Date.now() - (etat.debutEntretien || Date.now())) / 1000;
+      if (dernier && !reperes.has('fin') && ecoule < duree - 60 && /au revoir|entretien est terminé|nous allons nous arrêter|merci pour cet échange/i.test(dernier.texte)) {
+        live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : ERREUR, l'entretien n'est PAS terminé (${Math.floor(ecoule / 60)} min écoulées sur ${duree / 60}). Ne conclus pas, ne dis pas au revoir. Reprends sans saluer et pose immédiatement une nouvelle question de la phase en cours ou de la suivante.`);
+      }
     },
     onPret: () => {
       $('btn-demarrer-entretien').hidden = true;
@@ -275,21 +296,34 @@ async function demarrerEntretien() {
       $('btn-retour').hidden = true;
       etat.debutEntretien = Date.now();
       etat.dureePrevue = duree;
-      const avertFin = duree >= 10 * 60 ? 60 : 30;
+      const avertFin = duree >= 10 * 60 ? 60 : 15;
+      // Repère de temps régulier : toutes les 2 min (20 min) ou toutes les 20 s (mode test)
+      const pasRepere = duree >= 10 * 60 ? 120 : 20;
+      let aEnvoyer = null, depuis = 0;
+      const emettre = () => {
+        if (!aEnvoyer || !live.prete) return;
+        live.envoyerTexte(aEnvoyer);
+        aEnvoyer = null;
+      };
       lancerMinuteur(duree, 'chrono-entretien', () => {
         finDemandee = true;
-        live.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : le temps est écoulé. Si ce n\'est pas déjà fait, conclus en une phrase et dis au revoir.');
+        live.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : le temps est écoulé. Conclus maintenant en une phrase et dis au revoir.');
         if (live.aDitAuRevoir) setTimeout(terminerEntretien, 1500);
         setTimeout(terminerEntretien, 20000); // filet de sécurité
       }, (ecoule) => {
-        const min = Math.floor(ecoule / 60);
-        if (duree >= 10 * 60 && [5, 10, 15].includes(min) && !reperes.has(min)) {
-          reperes.add(min);
-          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : ${min} minutes écoulées sur ${duree / 60}.`);
+        // Le repère part de préférence pendant que le candidat parle (il est fusionné avec sa réponse),
+        // sinon après 45 s d'attente si le jury ne parle pas.
+        if (aEnvoyer && !live.juryParle && (live.dernierRole === 'candidat' || Date.now() - depuis > 45000)) emettre();
+        const n = Math.floor(ecoule / pasRepere);
+        if (n >= 1 && !reperes.has('r' + n) && !reperes.has('fin') && ecoule < duree - avertFin) {
+          reperes.add('r' + n);
+          aEnvoyer = noteTemps(ecoule, duree);
+          depuis = Date.now();
         }
         if (ecoule >= duree - avertFin && !reperes.has('fin')) {
           reperes.add('fin');
-          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : il reste ${avertFin === 60 ? 'une minute' : '30 secondes'}. Passe à la conclusion.`);
+          aEnvoyer = null;
+          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : il reste ${avertFin === 60 ? 'une minute' : 'très peu de temps'}. Pose ta question finale déstabilisante si ce n'est pas fait, laisse-lui la parole pour un mot de la fin, puis conclus et dis au revoir.`);
         }
       });
     },
@@ -398,9 +432,11 @@ const SCHEMA_BILAN = {
     points_forts: { type: 'ARRAY', items: { type: 'STRING' } },
     points_a_travailler: { type: 'ARRAY', items: { type: 'STRING' } },
     conseils: { type: 'ARRAY', items: { type: 'STRING' } },
+    non_aborde: { type: 'ARRAY', items: { type: 'STRING' } },
+    relances_faibles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { relance: { type: 'STRING' }, pourquoi: { type: 'STRING' } }, required: ['relance', 'pourquoi'] } },
     questions_difficiles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { question: { type: 'STRING' }, pourquoi: { type: 'STRING' } }, required: ['question', 'pourquoi'] } },
   },
-  required: [...CRITERES.map(([k]) => k), 'note_globale', 'synthese', 'points_forts', 'points_a_travailler', 'conseils', 'questions_difficiles'],
+  required: [...CRITERES.map(([k]) => k), 'note_globale', 'synthese', 'points_forts', 'points_a_travailler', 'conseils', 'questions_difficiles', 'non_aborde', 'relances_faibles'],
 };
 
 async function genererBilan(seance) {
@@ -414,6 +450,8 @@ Critères officiels, chacun noté sur 20 : motivation, culture générale, facul
 - Si l'entretien a été très court ou interrompu, dis-le dans la synthèse et note ce qui a pu être observé.
 - note_globale = moyenne des 5 notes, arrondie à 0,5.
 - 3 conseils concrets et actionnables pour la prochaine fois.
+- non_aborde : ce que le candidat n'a PAS abordé alors qu'il aurait dû sur le sujet tiré et sur le métier (aspects juridiques, chiffres, acteurs concernés, conséquences pour les gendarmes, avis argumenté, arguments du camp opposé, connaissance de l'institution). 3 à 6 points concrets.
+- relances_faibles : les relances du jury (« Pourquoi ? », « Concrètement ? », contradictions, mises en situation) où le candidat a été le moins solide : cite la relance et explique en quoi la réponse était fragile.
 - questions_difficiles : les questions du jury où il a été le moins à l'aise (hésitations, réponses vagues, erreurs), avec pourquoi.
 
 Concours visé : ${p.concours || 'sous-officier'}
@@ -472,6 +510,8 @@ function rendreBilan(seance) {
     <div class="bloc"><h3>👍 Points forts</h3>${li(b.points_forts)}</div>
     <div class="bloc"><h3>🛠 Points à travailler</h3>${li(b.points_a_travailler)}</div>
     <div class="bloc"><h3>🎯 3 conseils concrets</h3>${li(b.conseils)}</div>
+    ${b.non_aborde?.length ? `<div class="bloc"><h3>🕳 Ce que vous n'avez pas abordé</h3>${li(b.non_aborde)}</div>` : ''}
+    ${b.relances_faibles?.length ? `<div class="bloc"><h3>🔍 Les relances où vous avez été le moins solide</h3><ul>${b.relances_faibles.map((q) => `<li><strong>${esc(q.relance)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>` : ''}
     <div class="bloc"><h3>😬 Où tu as été le moins à l'aise</h3><ul>${(b.questions_difficiles || []).map((q) => `<li><strong>${esc(q.question)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>`;
 }
 
