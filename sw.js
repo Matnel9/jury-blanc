@@ -1,5 +1,5 @@
 // Service worker : réseau d'abord (pour avoir toujours la dernière version), cache en secours hors ligne.
-const CACHE = 'jury-blanc-v4';
+const CACHE = 'jury-blanc-v5';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'live.js', 'micro-worklet.js', 'sujets.json', 'jury-prompt.md', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

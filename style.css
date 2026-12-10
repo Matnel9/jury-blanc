@@ -129,3 +129,6 @@ label.case input { width: 26px; height: 26px; flex: none; }
 .bandeau a { color: inherit; }
 .panneau { display: flex; flex-direction: column; gap: 14px; }
 .panneau[hidden] { display: none; }
+.fiche h4 { margin: 12px 0 4px; color: var(--nuit); }
+.fiche p, .fiche li { font-size: 16px; margin: 4px 0; }
+.fiche a { color: var(--nuit); word-break: break-word; }

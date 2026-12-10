@@ -43,7 +43,7 @@ export class EntretienLive {
     this.dejaDemarre = false;    // au moins une connexion réussie
     this.arretVolontaire = false;
     this.tentatives = 0;
-    this.compat = 0;             // 0 = config complète, 1 = sans languageCode, 2 = sans voix
+    this.compat = 0;             // 0 = config complète (avec recherche Google), 1 = sans recherche, 2 = sans languageCode, 3 = sans voix
     this.sources = new Set();
     this.prochainSon = 0;
     this.journal = [];           // [{role:'jury'|'candidat', texte}]
@@ -72,8 +72,8 @@ export class EntretienLive {
       throw err;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AC();
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    this.ctx = this.o.ctx || new AC(); // contexte créé dès le clic (sinon le navigateur le laisse suspendu)
+    if (this.ctx.state === 'suspended') await Promise.race([this.ctx.resume(), new Promise((r) => setTimeout(r, 2000))]); // ne jamais rester bloqué si le navigateur refuse
     await this.ctx.audioWorklet.addModule('micro-worklet.js');
     this.srcMicro = this.ctx.createMediaStreamSource(this.stream);
     this.worklet = new AudioWorkletNode(this.ctx, 'micro-processor');
@@ -152,9 +152,9 @@ export class EntretienLive {
 
   configSetup() {
     const gen = { responseModalities: ['AUDIO'] };
-    if (this.compat < 2) {
+    if (this.compat < 3) {
       gen.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: this.o.voix || 'Charon' } } };
-      if (this.compat < 1) gen.speechConfig.languageCode = 'fr-FR';
+      if (this.compat < 2) gen.speechConfig.languageCode = 'fr-FR';
     }
     let instructions = this.o.instructions;
     this.repriseSansHandle = !this.handle && this.dejaDemarre;
@@ -165,6 +165,8 @@ export class EntretienLive {
     }
     const setup = {
       model: 'models/' + this.o.modele,
+      // Recherche Google côté serveur : le jury peut vérifier un fait précis (utilisée rarement, voir jury-prompt.md)
+      ...(this.o.rechercheLive && this.compat < 1 ? { tools: [{ googleSearch: {} }] } : {}),
       generationConfig: gen,
       systemInstruction: { parts: [{ text: instructions }] },
       inputAudioTranscription: {},
@@ -300,9 +302,19 @@ export class EntretienLive {
     this.prete = false;
     if (this.arretVolontaire) return;
     const type = classerErreur(ev.reason, ev.code);
+    // L'outil de recherche Google n'est pas accessible avec toutes les clés (ex. offre gratuite : refus « quota »
+    // dès l'ouverture, ou en plein entretien dès que le jury lance une recherche) : on repart SANS l'outil
+    // plutôt que de perdre l'entretien.
+    if ((type === 'quota' || type === 'autre') && this.o.rechercheLive && this.compat < 1 && navigator.onLine) {
+      this.compat = 1;
+      this.o.onRechercheRefusee?.();
+      if (this.dejaDemarre) this.o.onEtat?.('Reprise…');
+      this.connecter();
+      return;
+    }
     if (!this.dejaDemarre) {
       // Échec au premier setup : on essaie une config plus simple si l'erreur ne vient pas de la clé/quota.
-      if ((type === 'autre' || ev.code === 1007) && this.compat < 2 && navigator.onLine) {
+      if ((type === 'autre' || ev.code === 1007) && this.compat < 3 && navigator.onLine) {
         this.compat++;
         this.connecter();
         return;

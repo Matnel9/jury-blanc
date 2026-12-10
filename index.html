@@ -91,6 +91,8 @@
           <input id="perso-titre" required maxlength="250" autocomplete="off" placeholder="Ex. : Faut-il armer les polices municipales ?">
           <label for="perso-contexte">Contexte (facultatif)</label>
           <textarea id="perso-contexte" rows="3" maxlength="1500" placeholder="Faits, chiffres, éléments utiles au jury…"></textarea>
+          <label for="perso-sources">Mes sources ou faits clés (facultatif)</label>
+          <textarea id="perso-sources" rows="3" maxlength="3000" placeholder="Colle ici tes sources, chiffres ou faits à retenir : le jury les aura en plus de sa propre recherche."></textarea>
           <button class="btn principal" type="submit" id="btn-perso-enreg">💾 Enregistrer et choisir</button>
           <button class="btn" type="button" id="btn-perso-annuler" hidden>Annuler la modification</button>
         </form>
@@ -110,6 +112,7 @@
     <section class="ecran" id="ecran-prepa" hidden>
       <div class="chrono" id="chrono-prepa">10:00</div>
       <p class="sujet-rappel" id="prepa-question"></p>
+      <p class="aide" id="statut-fiche"></p>
       <label for="notes">Mes notes</label>
       <textarea id="notes" rows="10" placeholder="Idées, plan, chiffres, exemples…"></textarea>
       <button class="btn principal grand" id="btn-fin-prepa">✅ J'ai fini, passer à l'entretien</button>
@@ -152,6 +155,7 @@
       </div>
       <label class="case"><input type="checkbox" id="sans-ecouteurs"> Je n'ai pas d'écouteurs (micro coupé pendant que le jury parle)</label>
       <p class="aide">À désactiver avec des écouteurs : tu pourras alors couper la parole au jury.</p>
+      <label class="case"><input type="checkbox" id="recherche-live"> Recherche Google en direct par le jury (vérifie un fait précis)</label>
       <button class="btn" id="btn-changer-cle">🔑 Changer de clé API</button>
       <button class="btn" id="btn-modif-profil">👤 Modifier mon profil</button>
       <label>Voix du jury

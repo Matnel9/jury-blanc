@@ -1,6 +1,6 @@
 import { EntretienLive, MESSAGES_ERREUR, classerErreur } from './live.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const NOM_APPLI = 'Jury Blanc';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 const DUREE_PREPA = 10 * 60;
@@ -156,7 +156,7 @@ function montrerSujet(s) {
 // ---------- « Mon sujet » (sujets personnels, sauvegardés sur l'appareil) ----------
 const mesSujets = () => lire('mesSujets', []);
 const CONTEXTE_PERSO_VIDE = "Aucun contexte fourni : le candidat a choisi lui-même ce sujet. Ne prétends pas connaître de faits précis à son sujet ; interroge-le sur ce qu'il sait.";
-const versSujet = (m) => ({ id: m.id, perso: true, theme: 'perso', question: m.question, contexte: m.contexte || CONTEXTE_PERSO_VIDE, a_verifier: false });
+const versSujet = (m) => ({ id: m.id, perso: true, theme: 'perso', question: m.question, contexte: m.contexte || CONTEXTE_PERSO_VIDE, sources: m.sources || '', a_verifier: false });
 
 function montrerOnglet(perso) {
   $('onglet-hasard').classList.toggle('actif', !perso);
@@ -188,11 +188,12 @@ function enregistrerSujetPerso(ev) {
   const question = $('perso-titre').value.trim();
   if (!question) return;
   const contexte = $('perso-contexte').value.trim();
+  const sources = $('perso-sources').value.trim();
   const l = mesSujets();
   const idEdition = $('form-perso').dataset.edition;
   let m = idEdition && l.find((x) => x.id === idEdition);
-  if (m) { m.question = question; m.contexte = contexte; }
-  else { m = { id: 'perso-' + Date.now(), question, contexte }; l.unshift(m); }
+  if (m) { m.question = question; m.contexte = contexte; m.sources = sources; }
+  else { m = { id: 'perso-' + Date.now(), question, contexte, sources }; l.unshift(m); }
   ecrire('mesSujets', l);
   reinitFormPerso();
   rendreMesSujets();
@@ -211,6 +212,7 @@ function actionSujetPerso(ev) {
   else if (b.dataset.act === 'modifier') {
     $('perso-titre').value = m.question;
     $('perso-contexte').value = m.contexte || '';
+    $('perso-sources').value = m.sources || '';
     $('form-perso').dataset.edition = m.id;
     $('btn-perso-enreg').textContent = '💾 Mettre à jour et choisir';
     $('btn-perso-annuler').hidden = false;
@@ -223,6 +225,112 @@ function actionSujetPerso(ev) {
       rendreMesSujets();
     } else { b.dataset.confirmer = '1'; b.textContent = '⚠️ Confirmer'; }
   }
+}
+
+// ---------- Fiche jury (recherche Google pendant la préparation) ----------
+const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function promptFiche(sujet, avecRecherche = true) {
+  return `Tu prépares la fiche confidentielle d'un jury d'oral du concours de gendarmerie. Nous sommes le ${dateDuJour()}. ${avecRecherche
+    ? 'Fais une recherche Google sur le sujet ci-dessous pour disposer des faits les plus récents, puis rédige la fiche EN FRANÇAIS, factuelle, sans inventer : si une information est incertaine, dis-le.'
+    : 'Tu n\'as PAS accès à Internet : appuie-toi sur tes connaissances, rédige la fiche EN FRANÇAIS, factuelle. N\'invente AUCUN chiffre ni événement récent ; pour tout ce qui a pu changer depuis ta dernière mise à jour, écris « à vérifier » plutôt que d\'affirmer.'}
+
+SUJET : « ${sujet.question} »
+${sujet.perso && sujet.contexte && sujet.contexte !== CONTEXTE_PERSO_VIDE ? `CONTEXTE donné par le candidat : ${sujet.contexte}
+` : sujet.perso ? '' : `CONTEXTE connu (à vérifier et mettre à jour) : ${sujet.contexte}
+`}${sujet.sources ? `SOURCES / FAITS fournis par le candidat (à prendre en compte, à vérifier) : ${sujet.sources}
+` : ''}
+Format imposé, titres exacts en Markdown (## ), listes à tirets, 900 mots maximum au total :
+## Contexte et faits clés à date
+## Chiffres importants
+## Acteurs et positions en présence
+## Arguments pour et contre
+## Lien avec le métier de gendarme
+## Points qu'un bon candidat devrait aborder
+Dans « Chiffres importants », donne la date ou l'année de chaque chiffre. Ne mets pas de liste de sources dans le texte.`;
+}
+
+async function appelFiche(modele, sujet, avecRecherche) {
+  const ctrl = new AbortController();
+  const abandon = setTimeout(() => ctrl.abort(), 90000);
+  let r;
+  try {
+    r = await fetch(`${API}/models/${modele}:generateContent`, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleApi() },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: promptFiche(sujet, avecRecherche) }] }],
+        ...(avecRecherche ? { tools: [{ google_search: {} }] } : {}),
+        generationConfig: { temperature: 0.3 },
+      }),
+    });
+  } catch { throw { type: navigator.onLine ? 'autre' : 'reseau', raison: 'délai dépassé ou réseau' }; }
+  finally { clearTimeout(abandon); }
+  if (!r.ok) {
+    const t = await r.text();
+    let raison = ''; try { raison = JSON.parse(t).error?.message || ''; } catch {}
+    throw { type: r.status === 429 ? 'quota' : classerErreur(t, r.status), status: r.status, raison };
+  }
+  const d = await r.json();
+  const cand = d.candidates?.[0];
+  const texte = (cand?.content?.parts || []).map((x) => x.text || '').join('').trim();
+  if (!texte) throw { type: 'autre', raison: 'réponse vide' };
+  const vus = new Set();
+  const sources = (cand.groundingMetadata?.groundingChunks || []).map((c) => c.web).filter((w) => w?.uri && /^https:\/\//.test(w.uri) && !vus.has(w.uri) && vus.add(w.uri))
+    .map((w) => ({ titre: w.title || w.uri, uri: w.uri }));
+  return { texte, sources, modele, recherche: avecRecherche, date: new Date().toISOString(), recherches: cand.groundingMetadata?.webSearchQueries || [] };
+}
+
+// Recherche Google d'abord ; si elle est refusée (quota de l'offre gratuite, etc.), repli sur une fiche sans recherche.
+async function rechercherFiche(sujet) {
+  const reglages = lire('reglages', {});
+  const candidats = [reglages.modeleTexte, ...(lire('modeles', {}).texte || [])].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
+  let derniere = { type: 'autre' };
+  for (const modele of candidats) {
+    try { return await appelFiche(modele, sujet, true); }
+    catch (e) { derniere = e; if (e.type === 'quota' || e.type === 'cle') break; }
+  }
+  if (derniere.type !== 'cle' && derniere.type !== 'reseau') {
+    for (const modele of candidats) {
+      try { const f = await appelFiche(modele, sujet, false); f.causeSansRecherche = derniere.type; return f; }
+      catch (e) { if (e.type === 'quota' || e.type === 'cle') break; }
+    }
+  }
+  throw Object.assign(new Error('Recherche indisponible'), derniere);
+}
+
+function lancerFiche() {
+  const id = Date.now();
+  const f = etat.fiche = { id, statut: 'encours', sujetId: etat.sujet.id };
+  $('statut-fiche').textContent = '🔎 Le jury se documente sur ton sujet…';
+  f.promesse = rechercherFiche(etat.sujet).then((r) => {
+    Object.assign(f, r, { statut: 'ok' });
+    if (etat.fiche === f) $('statut-fiche').textContent = r.recherche ? '✅ Le jury a préparé son dossier (recherche Google).' : '⚠️ Recherche Google indisponible (quota de l\'offre gratuite) : le jury a préparé son dossier sans recherche, ses infos récentes seront moins sûres.';
+  }).catch((e) => {
+    f.statut = 'echec'; f.erreur = e;
+    if (etat.fiche === f) $('statut-fiche').textContent = '⚠️ ' + messageFiche(e);
+  });
+}
+function messageFiche(e) {
+  if (e?.type === 'quota') return 'Recherche Google indisponible (quota atteint) : l\'entretien aura lieu sans la fiche du jury.';
+  if (e?.type === 'cle') return 'Recherche Google refusée par ta clé : l\'entretien aura lieu sans la fiche du jury.';
+  if (e?.type === 'reseau') return 'Pas de réseau pour la recherche : l\'entretien aura lieu sans la fiche du jury.';
+  return 'Recherche Google indisponible : l\'entretien aura lieu sans la fiche du jury.';
+}
+
+// Mini rendu Markdown sûr (titres ##, listes -, **gras**) pour la fiche
+function mdSimple(t) {
+  const inline = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  let html = '', liste = false;
+  for (const l of String(t || '').split('\n')) {
+    const m = l.match(/^\s*[-*•]\s+(.*)/);
+    if (m) { if (!liste) { html += '<ul>'; liste = true; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if (liste) { html += '</ul>'; liste = false; }
+    const h = l.match(/^#{1,4}\s+(.*)/);
+    if (h) html += `<h4>${inline(h[1])}</h4>`;
+    else if (l.trim()) html += `<p>${inline(l)}</p>`;
+  }
+  return html + (liste ? '</ul>' : '');
 }
 
 // ---------- Préparation ----------
@@ -242,6 +350,7 @@ function lancerMinuteur(duree, elId, surFin, surTick) {
 
 function commencerPrepa() {
   $('prepa-question').textContent = etat.sujet.question;
+  lancerFiche(); // en arrière-plan, la fiche n'est PAS montrée au candidat avant le bilan
   $('notes').value = '';
   afficher('prepa', 'Préparation');
   demanderWakeLock();
@@ -290,7 +399,11 @@ async function instructionsJury() {
 Question : « ${s.question} »
 Contexte factuel (pour toi, ne le lis pas au candidat) : ${s.contexte}
 
-## NOTES DE PRÉPARATION DU CANDIDAT (10 minutes)
+${s.sources ? `## SOURCES ET FAITS FOURNIS PAR LE CANDIDAT (pour toi, à prendre en compte, ne les lis pas)\n${s.sources}\n\n` : ''}${etat.fiche?.statut === 'ok' ? `## FICHE JURY CONFIDENTIELLE (${etat.fiche.recherche ? `recherche Google du ${new Date(etat.fiche.date).toLocaleDateString('fr-FR')}` : 'ÉTABLIE SANS RECHERCHE, À partir de connaissances possiblement dépassées : ne CORRIGE jamais un fait ou un chiffre récent du candidat avec cette fiche, interroge-le seulement (« Sur quoi vous appuyez-vous ? »)'} ; ne la récite JAMAIS au candidat)
+Elle te sert à : (1) repérer ce que le candidat n'a PAS abordé et l'interroger dessus ; (2) corriger poliment une erreur ou un chiffre faux (« Êtes-vous sûr de ce chiffre ? », « Pourtant, il me semble que… ») sans donner la bonne réponse d'emblée ; (3) relancer avec des faits précis. Elle peut contenir des imprécisions : en cas de désaccord, laisse le candidat justifier. Ne cite pas « ma fiche ».
+${etat.fiche.texte}
+
+` : ''}## NOTES DE PRÉPARATION DU CANDIDAT (10 minutes)
 ${etat.notes.trim() || '(aucune note)'}
 
 ## DURÉE
@@ -329,8 +442,18 @@ function libererWakeLock() { etat.wakeLock?.release().catch(() => {}); etat.wake
 async function demarrerEntretien() {
   if (!navigator.onLine) { toast(MESSAGES_ERREUR.reseau); return; }
   $('btn-demarrer-entretien').disabled = true;
+  // Le contexte audio doit être créé/activé pendant le geste de l'utilisateur, avant toute attente (fiche du jury).
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctxAudio = new AC();
+  ctxAudio.resume?.().catch(() => {});
   toast('🎧 Pour un meilleur résultat, utilisez des écouteurs.', 'info', 7000);
   const reglages = lire('reglages', {});
+  if (etat.fiche?.statut === 'encours') {
+    $('etat-entretien').textContent = 'Le jury termine de se documenter…';
+    await Promise.race([etat.fiche.promesse, new Promise((r) => setTimeout(r, 75000))]);
+  }
+  if (etat.fiche?.statut === 'echec') toast('🔎 ' + messageFiche(etat.fiche.erreur), 'info', 8000);
+  else if (etat.fiche?.statut === 'encours') toast('🔎 La recherche n\'est pas terminée : l\'entretien démarre sans la fiche du jury.', 'info', 8000);
   const duree = dureeEntretien();
   const reperes = new Set();
   let finDemandee = false;
@@ -340,6 +463,9 @@ async function demarrerEntretien() {
     cle: cleApi(),
     modele: reglages.modeleLive,
     voix: reglages.voix || 'Charon',
+    rechercheLive: reglages.rechercheLive !== false && Date.now() - lire('rechercheLiveKO', 0) > 24 * 3600 * 1000,
+    onRechercheRefusee: () => ecrire('rechercheLiveKO', Date.now()), // retenu 24 h : on n'essaie plus l'outil à chaque séance
+    ctx: ctxAudio,
     sansEcouteurs: reglages.sansEcouteurs !== false, // activé par défaut : micro coupé pendant que le jury parle
     instructions: await instructionsJury(),
     onEtat: (t) => ($('etat-entretien').textContent = t),
@@ -446,6 +572,7 @@ function construireSeance(live) {
     dureePrevueSec: etat.dureePrevue || DUREE_ENTRETIEN,
     transcription: live.journal.map((l) => ({ ...l, texte: nettoyerReplique(l.texte) })).filter((l) => l.texte),
     reconnexions: live.stats.reconnexions,
+    fiche: etat.fiche?.statut === 'ok' && etat.fiche.sujetId === etat.sujet.id ? { texte: etat.fiche.texte, sources: etat.fiche.sources, date: etat.fiche.date, modele: etat.fiche.modele, recherche: etat.fiche.recherche !== false } : null,
     bilan: null,
   };
 }
@@ -486,10 +613,12 @@ const SCHEMA_BILAN = {
     points_a_travailler: { type: 'ARRAY', items: { type: 'STRING' } },
     conseils: { type: 'ARRAY', items: { type: 'STRING' } },
     non_aborde: { type: 'ARRAY', items: { type: 'STRING' } },
+    oublis_sujet: { type: 'ARRAY', items: { type: 'STRING' } },
+    erreurs_imprecisions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { propos: { type: 'STRING' }, correction: { type: 'STRING' } }, required: ['propos', 'correction'] } },
     relances_faibles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { relance: { type: 'STRING' }, pourquoi: { type: 'STRING' } }, required: ['relance', 'pourquoi'] } },
     questions_difficiles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { question: { type: 'STRING' }, pourquoi: { type: 'STRING' } }, required: ['question', 'pourquoi'] } },
   },
-  required: [...CRITERES.map(([k]) => k), 'note_globale', 'synthese', 'points_forts', 'points_a_travailler', 'conseils', 'questions_difficiles', 'non_aborde', 'relances_faibles'],
+  required: [...CRITERES.map(([k]) => k), 'note_globale', 'synthese', 'points_forts', 'points_a_travailler', 'conseils', 'questions_difficiles', 'non_aborde', 'relances_faibles', 'oublis_sujet', 'erreurs_imprecisions'],
 };
 
 async function genererBilan(seance) {
@@ -504,6 +633,8 @@ Critères officiels, chacun noté sur 20 : motivation, culture générale, facul
 - note_globale = moyenne des 5 notes, arrondie à 0,5.
 - 3 conseils concrets et actionnables pour la prochaine fois.
 - non_aborde : ce que le candidat n'a PAS abordé alors qu'il aurait dû sur le sujet tiré et sur le métier (aspects juridiques, chiffres, acteurs concernés, conséquences pour les gendarmes, avis argumenté, arguments du camp opposé, connaissance de l'institution). 3 à 6 points concrets.
+- oublis_sujet : ${seance.fiche ? 'les points de la FICHE JURY ci-dessous (faits clés, chiffres, acteurs, arguments, lien avec le métier) que le candidat n\'a PAS abordés (3 à 8 points précis, avec le fait manquant)' : 'tableau vide (aucune fiche disponible)'}.
+- erreurs_imprecisions : ${seance.fiche ? 'les affirmations du candidat fausses ou imprécises par rapport à la FICHE JURY (propos = ce qu\'il a dit, correction = ce que dit la fiche). Ne signale que de vraies divergences ; tableau vide s\'il n\'y en a pas.' : 'tableau vide (aucune fiche disponible)'}.
 - relances_faibles : les relances du jury (« Pourquoi ? », « Concrètement ? », contradictions, mises en situation) où le candidat a été le moins solide : cite la relance et explique en quoi la réponse était fragile.
 - questions_difficiles : les questions du jury où il a été le moins à l'aise (hésitations, réponses vagues, erreurs), avec pourquoi.
 
@@ -514,8 +645,7 @@ Durée réelle de l'entretien : ${fmt(seance.dureeSec)} (minutes:secondes) sur 2
 ${seance.dureeSec < SEUIL_COURT ? "ENTRETIEN COURT : ce bilan est indicatif. Évalue uniquement ce qui a pu être observé, sans pénaliser la brièveté de l'entretien lui-même ; commence la synthèse par « Entretien court, bilan indicatif. »" : ''}
 ${seance.transcription.some((l) => l.role === 'candidat') ? '' : "ATTENTION : aucune parole du candidat n'a été transcrite (problème de micro probable). Dis-le clairement dans la synthèse et mets des notes de 0 en expliquant qu'elles ne sont pas significatives."}
 
-TRANSCRIPTION :
-${transcript || '(vide)'}`;
+${seance.fiche ? `FICHE JURY (${seance.fiche.recherche !== false ? `référence factuelle issue d'une recherche Google, ${new Date(seance.fiche.date).toLocaleDateString('fr-FR')}` : 'établie SANS recherche, possiblement dépassée : ne signale une erreur que si elle est certaine et ancienne'}) :\n${seance.fiche.texte}\n\n` : ''}TRANSCRIPTION :\n${transcript || '(vide)'}`;
 
   const reglages = lire('reglages', {});
   const candidats = [reglages.modeleTexte, ...(lire('modeles', {}).texte || [])].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 4);
@@ -565,7 +695,14 @@ function rendreBilan(seance) {
     <div class="bloc"><h3>🎯 3 conseils concrets</h3>${li(b.conseils)}</div>
     ${b.non_aborde?.length ? `<div class="bloc"><h3>🕳 Ce que vous n'avez pas abordé</h3>${li(b.non_aborde)}</div>` : ''}
     ${b.relances_faibles?.length ? `<div class="bloc"><h3>🔍 Les relances où vous avez été le moins solide</h3><ul>${b.relances_faibles.map((q) => `<li><strong>${esc(q.relance)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>` : ''}
-    <div class="bloc"><h3>😬 Où tu as été le moins à l'aise</h3><ul>${(b.questions_difficiles || []).map((q) => `<li><strong>${esc(q.question)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>`;
+    ${b.oublis_sujet?.length ? `<div class="bloc"><h3>📌 Ce que vous avez oublié sur le sujet</h3>${li(b.oublis_sujet)}</div>` : ''}
+    ${b.erreurs_imprecisions?.length ? `<div class="bloc"><h3>⚠️ Erreurs ou imprécisions</h3><ul>${b.erreurs_imprecisions.map((q) => `<li><strong>${esc(q.propos)}</strong><br>${esc(q.correction)}</li>`).join('')}</ul></div>` : ''}
+    <div class="bloc"><h3>😬 Où tu as été le moins à l'aise</h3><ul>${(b.questions_difficiles || []).map((q) => `<li><strong>${esc(q.question)}</strong><br>${esc(q.pourquoi)}</li>`).join('')}</ul></div>
+    ${seance.fiche ? `<div class="bloc fiche"><h3>🔎 Fiche du jury sur le sujet</h3>
+      <p class="aide">${seance.fiche.recherche !== false ? `Recherche Google du ${esc(new Date(seance.fiche.date).toLocaleDateString('fr-FR'))}, générée par IA` : '⚠️ Fiche établie SANS recherche Google (quota indisponible), générée par IA'} : à recouper avec des sources fiables.</p>
+      ${mdSimple(seance.fiche.texte)}
+      ${seance.fiche.sources?.length ? `<h4>Sources</h4><ul>${seance.fiche.sources.filter((x) => /^https:\/\//.test(x.uri)).map((x) => `<li><a href="${esc(x.uri)}" target="_blank" rel="noopener noreferrer">${esc(x.titre)}</a></li>`).join('')}</ul>` : ''}</div>`
+      : '<p class="aide">Pas de fiche du jury pour cet entretien (recherche indisponible).</p>'}`;
 }
 
 async function ouvrirBilan(id) {
@@ -629,6 +766,7 @@ function afficherReglages() {
   $('choix-voix').value = r.voix || 'Charon';
   $('mode-test').checked = !!r.modeTest;
   $('sans-ecouteurs').checked = r.sansEcouteurs !== false;
+  $('recherche-live').checked = r.rechercheLive !== false;
   $('mode-debug').checked = !!r.debug;
   $('version').textContent = `Version ${VERSION}`;
   afficher('reglages', 'Réglages');
@@ -702,6 +840,7 @@ function brancher() {
   $('choix-voix').onchange = (e) => majReglage('voix', e.target.value);
   $('mode-test').onchange = (e) => majReglage('modeTest', e.target.checked);
   $('sans-ecouteurs').onchange = (e) => majReglage('sansEcouteurs', e.target.checked);
+  $('recherche-live').onchange = (e) => majReglage('rechercheLive', e.target.checked);
   $('mode-debug').onchange = (e) => majReglage('debug', e.target.checked);
   $('choix-modele-live').onchange = (e) => majReglage('modeleLive', e.target.value);
   $('choix-modele-texte').onchange = (e) => majReglage('modeleTexte', e.target.value);
@@ -722,4 +861,4 @@ brancher();
 chargerSujets().catch(() => toast('Impossible de charger la liste des sujets.'));
 demarrerAppli();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-window.__og = { etat, lire, ecrire, tirerSujet, choisirModeles }; // pour les tests
+window.__og = { etat, lire, ecrire, tirerSujet, choisirModeles, rechercherFiche, mdSimple }; // pour les tests
