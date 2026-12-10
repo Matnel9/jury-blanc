@@ -66,17 +66,37 @@
     <!-- 3. Accueil -->
     <section class="ecran" id="ecran-accueil" hidden>
       <h2 id="bonjour">Bonjour</h2>
+      <p class="bandeau" id="bandeau-test" hidden>🧪 Mode test actif : entretien de 4 minutes. <a href="#" id="lien-test">Réglages</a></p>
       <p class="aide">Une séance = 10 min de préparation + 20 min d'entretien avec le jury.</p>
       <button class="btn principal grand" id="btn-nouvelle">🎲 Nouvel entraînement</button>
       <button class="btn" id="btn-historique">📈 Historique</button>
       <button class="btn" id="btn-profil">👤 Mon profil</button>
+      <p class="aide version" id="version-accueil"></p>
     </section>
 
     <!-- 4. Tirage -->
     <section class="ecran" id="ecran-tirage" hidden>
-      <label for="filtre-theme">Thème</label>
-      <select id="filtre-theme"><option value="">Tous les thèmes</option></select>
-      <button class="btn principal" id="btn-tirer">🎲 Tirer un sujet</button>
+      <div class="onglets">
+        <button class="onglet actif" id="onglet-hasard" type="button">🎲 Au hasard</button>
+        <button class="onglet" id="onglet-perso" type="button">✍️ Mon sujet</button>
+      </div>
+      <div class="panneau" id="panneau-hasard">
+        <label for="filtre-theme">Thème</label>
+        <select id="filtre-theme"><option value="">Tous les thèmes</option></select>
+        <button class="btn principal" id="btn-tirer">🎲 Tirer un sujet</button>
+      </div>
+      <div class="panneau" id="panneau-perso" hidden>
+        <form id="form-perso">
+          <label for="perso-titre">Mon sujet (titre ou question)</label>
+          <input id="perso-titre" required maxlength="250" autocomplete="off" placeholder="Ex. : Faut-il armer les polices municipales ?">
+          <label for="perso-contexte">Contexte (facultatif)</label>
+          <textarea id="perso-contexte" rows="3" maxlength="1500" placeholder="Faits, chiffres, éléments utiles au jury…"></textarea>
+          <button class="btn principal" type="submit" id="btn-perso-enreg">💾 Enregistrer et choisir</button>
+          <button class="btn" type="button" id="btn-perso-annuler" hidden>Annuler la modification</button>
+        </form>
+        <h3 class="titre-liste">Mes sujets</h3>
+        <ul class="liste-perso" id="liste-perso"></ul>
+      </div>
       <article class="carte-sujet" id="carte-sujet" hidden>
         <p class="badge" id="sujet-theme"></p>
         <h3 id="sujet-question"></h3>
@@ -104,7 +124,8 @@
       <div class="transcription" id="transcription" aria-live="polite"></div>
       <button class="btn principal grand" id="btn-demarrer-entretien">🎙 Entrer dans la salle</button>
       <button class="btn danger" id="btn-stop-entretien" hidden>⏹ Terminer l'entretien</button>
-      <p class="aide">Parle normalement, le jury t'entend en continu. Tu peux lui couper la parole.</p>
+      <p class="conseil" id="conseil-ecouteurs">🎧 Pour un meilleur résultat, utilisez des écouteurs.</p>
+      <p class="aide">Parle normalement. Sans écouteurs, attends que le jury ait fini de parler avant de répondre.</p>
     </section>
 
     <!-- 7. Bilan -->
@@ -125,6 +146,12 @@
     <!-- 9. Réglages -->
     <section class="ecran" id="ecran-reglages" hidden>
       <h2>Réglages</h2>
+      <div class="bloc bloc-test">
+        <label class="case"><input type="checkbox" id="mode-test"> 🧪 Mode test rapide (4 minutes)</label>
+        <p class="aide">Pour vérifier sans faire 20 minutes : le jury passe par toutes les phases en accéléré (accueil, présentation, sujet, relances, question sur le dossier, mise en situation, conclusion), puis le bilan.</p>
+      </div>
+      <label class="case"><input type="checkbox" id="sans-ecouteurs"> Je n'ai pas d'écouteurs (micro coupé pendant que le jury parle)</label>
+      <p class="aide">À désactiver avec des écouteurs : tu pourras alors couper la parole au jury.</p>
       <button class="btn" id="btn-changer-cle">🔑 Changer de clé API</button>
       <button class="btn" id="btn-modif-profil">👤 Modifier mon profil</button>
       <label>Voix du jury
@@ -136,7 +163,6 @@
           <option value="Aoede">Aoede (femme)</option>
         </select>
       </label>
-      <label class="case"><input type="checkbox" id="mode-test"> Mode test : entretien de 2 minutes au lieu de 20</label>
       <label class="case"><input type="checkbox" id="mode-debug"> Afficher l'indicateur de debug (micro, transcription)</label>
       <label>Modèle vocal (avancé)
         <select id="choix-modele-live"></select>

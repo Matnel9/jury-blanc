@@ -1,11 +1,11 @@
 import { EntretienLive, MESSAGES_ERREUR, classerErreur } from './live.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.3.0';
 const NOM_APPLI = 'Jury Blanc';
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 const DUREE_PREPA = 10 * 60;
 const DUREE_ENTRETIEN = 20 * 60;
-const DUREE_TEST = 2 * 60;      // mode test (réglages)
+const DUREE_TEST = 4 * 60;      // mode test rapide (réglages) : toutes les phases en accéléré
 const SEUIL_COURT = 10 * 60;    // en dessous : bilan indicatif
 const dureeEntretien = () => (lire('reglages', {}).modeTest ? DUREE_TEST : DUREE_ENTRETIEN);
 
@@ -138,15 +138,91 @@ function tirerSujet() {
   const total = pool.reduce((t, s) => t + (poids[s.periode] || 1), 0);
   let x = Math.random() * total;
   const s = pool.find((s) => (x -= poids[s.periode] || 1) < 0) || pool[pool.length - 1];
-  etat.sujet = s;
   ecrire('dernierSujet', s.id);
-  $('sujet-theme').textContent = etat.themes[s.theme] || s.theme;
+  montrerSujet(s);
+  $('btn-tirer').textContent = '🎲 Tirer un autre sujet';
+}
+
+function montrerSujet(s) {
+  etat.sujet = s;
+  $('sujet-theme').textContent = s.perso ? '✍️ Mon sujet' : (etat.themes[s.theme] || s.theme);
   $('sujet-question').textContent = s.question;
   $('sujet-contexte').textContent = s.contexte;
   $('sujet-verif').hidden = !s.a_verifier;
   $('carte-sujet').hidden = false;
   $('btn-commencer-prepa').hidden = false;
-  $('btn-tirer').textContent = '🎲 Tirer un autre sujet';
+}
+
+// ---------- « Mon sujet » (sujets personnels, sauvegardés sur l'appareil) ----------
+const mesSujets = () => lire('mesSujets', []);
+const CONTEXTE_PERSO_VIDE = "Aucun contexte fourni : le candidat a choisi lui-même ce sujet. Ne prétends pas connaître de faits précis à son sujet ; interroge-le sur ce qu'il sait.";
+const versSujet = (m) => ({ id: m.id, perso: true, theme: 'perso', question: m.question, contexte: m.contexte || CONTEXTE_PERSO_VIDE, a_verifier: false });
+
+function montrerOnglet(perso) {
+  $('onglet-hasard').classList.toggle('actif', !perso);
+  $('onglet-perso').classList.toggle('actif', perso);
+  $('panneau-hasard').hidden = perso;
+  $('panneau-perso').hidden = !perso;
+  $('carte-sujet').hidden = true;
+  $('btn-commencer-prepa').hidden = true;
+  if (perso) rendreMesSujets();
+}
+
+function rendreMesSujets() {
+  const l = mesSujets();
+  $('liste-perso').innerHTML = l.length
+    ? l.map((m) => `<li data-id="${esc(m.id)}"><p class="q">${esc(m.question)}</p>${m.contexte ? `<p class="aide">${esc(m.contexte.slice(0, 140))}${m.contexte.length > 140 ? '…' : ''}</p>` : ''}
+        <div class="actions"><button type="button" data-act="choisir">Choisir</button><button type="button" data-act="modifier">Modifier</button><button type="button" class="suppr" data-act="supprimer">Supprimer</button></div></li>`).join('')
+    : '<li><p class="aide" style="margin:0">Aucun sujet enregistré pour l\'instant.</p></li>';
+}
+
+function reinitFormPerso() {
+  $('form-perso').reset();
+  delete $('form-perso').dataset.edition;
+  $('btn-perso-enreg').textContent = '💾 Enregistrer et choisir';
+  $('btn-perso-annuler').hidden = true;
+}
+
+function enregistrerSujetPerso(ev) {
+  ev.preventDefault();
+  const question = $('perso-titre').value.trim();
+  if (!question) return;
+  const contexte = $('perso-contexte').value.trim();
+  const l = mesSujets();
+  const idEdition = $('form-perso').dataset.edition;
+  let m = idEdition && l.find((x) => x.id === idEdition);
+  if (m) { m.question = question; m.contexte = contexte; }
+  else { m = { id: 'perso-' + Date.now(), question, contexte }; l.unshift(m); }
+  ecrire('mesSujets', l);
+  reinitFormPerso();
+  rendreMesSujets();
+  montrerSujet(versSujet(m));
+  toast('Sujet enregistré', 'info', 2000);
+}
+
+function actionSujetPerso(ev) {
+  const b = ev.target.closest('button[data-act]');
+  const li = ev.target.closest('li[data-id]');
+  if (!b || !li) return;
+  const l = mesSujets();
+  const m = l.find((x) => x.id === li.dataset.id);
+  if (!m) return;
+  if (b.dataset.act === 'choisir') { montrerSujet(versSujet(m)); window.scrollTo(0, document.body.scrollHeight); }
+  else if (b.dataset.act === 'modifier') {
+    $('perso-titre').value = m.question;
+    $('perso-contexte').value = m.contexte || '';
+    $('form-perso').dataset.edition = m.id;
+    $('btn-perso-enreg').textContent = '💾 Mettre à jour et choisir';
+    $('btn-perso-annuler').hidden = false;
+    $('perso-titre').focus();
+    window.scrollTo(0, 0);
+  } else if (b.dataset.act === 'supprimer') {
+    if (b.dataset.confirmer) {
+      ecrire('mesSujets', l.filter((x) => x.id !== m.id));
+      if (etat.sujet?.id === m.id) { $('carte-sujet').hidden = true; $('btn-commencer-prepa').hidden = true; }
+      rendreMesSujets();
+    } else { b.dataset.confirmer = '1'; b.textContent = '⚠️ Confirmer'; }
+  }
 }
 
 // ---------- Préparation ----------
@@ -200,7 +276,7 @@ async function instructionsJury() {
   return `${base}
 
 ---
-## PROFIL DU CANDIDAT (à utiliser pour tes questions)
+## DOSSIER DU CANDIDAT (document posé sur la table : ce n'est PAS ce que le candidat a dit ; ne l'évoque qu'en phase « parcours et motivation », en disant « Je vois dans votre dossier que… »)
 - Prénom : ${p.prenom || 'non renseigné'}
 - Âge : ${p.age || 'non renseigné'}
 - Concours visé : ${p.concours || 'sous-officier de gendarmerie'}
@@ -218,11 +294,18 @@ Contexte factuel (pour toi, ne le lis pas au candidat) : ${s.contexte}
 ${etat.notes.trim() || '(aucune note)'}
 
 ## DURÉE
-${lire('reglages', {}).modeTest
-    ? "MODE TEST : l'entretien est comprimé à 2 minutes (même structure, 6 fois plus vite). Accueil très bref, présentation du candidat, puis pose une question sur le sujet et RELANCE au moins 2 fois sur la même réponse (« Pourquoi ? », « Concrètement ? », « Un chiffre ? »). Ne conclus que quand on te le signale."
-    : "L'entretien dure 20 minutes PLEINES. Tu ne conclus jamais avant qu'une NOTE INTERNE te le demande."}
-Tu recevras des messages commençant par « NOTE INTERNE » : ils viennent de l'organisation, pas du candidat. Ne les lis JAMAIS à voix haute, ne les cite pas, n'y fais pas allusion : contente-toi d'adapter ton rythme.`;
-}
+${lire('reglages', {}).modeTest ? DEROULE_TEST : "L'entretien dure 20 minutes PLEINES. Tu ne conclus jamais avant qu'une consigne automatique de l'organisation te le demande."}
+Les messages commençant par « [CONSIGNE AUTOMATIQUE DE L'ORGANISATION » ne viennent JAMAIS du candidat : ne les lis pas, ne les cite pas, applique-les. Le candidat ne les entend pas.`;}
+
+// Déroulé du mode test (4 minutes) : toutes les phases en accéléré, repérées par échanges et non par horloge
+const DEROULE_TEST = `MODE TEST RAPIDE : l'entretien est comprimé à 4 minutes mais passe par TOUTES les phases, dans cet ordre, sans en sauter aucune. Phrases très courtes.
+1. Accueil en une phrase, puis « Présentez-vous. » (30 secondes). Écoute, puis UNE relance sur ce qu'il a réellement dit. Ne parle pas du dossier.
+2. Annonce le sujet tiré : « Vous avez tiré le sujet suivant… Je vous écoute. » (environ 1 minute d'exposé).
+3. Relances serrées sur le sujet (environ 1 minute) : au moins 3 relances sur le même point (« Pourquoi ? », « Concrètement ? », « Un chiffre ? », contradiction polie).
+4. UNE question sur le dossier, qui commence obligatoirement par « Je vois dans votre dossier que… » (parcours, sport, engagement ou motivation).
+5. UNE mise en situation de terrain, avec UNE complication (« Et si la personne refuse ? »).
+6. Conclusion UNIQUEMENT quand une consigne automatique de l'organisation te le demande.
+Ne conclus jamais de toi-même.`;
 
 // Retire les repères internes que le jury aurait prononcés par erreur
 const nettoyerReplique = (t) => t.replace(/\[[^\]]*\]/g, '').replace(/NOTE INTERNE[^.]*\./gi, '').replace(/\s{2,}/g, ' ').trim();
@@ -243,25 +326,10 @@ async function demanderWakeLock() {
 }
 function libererWakeLock() { etat.wakeLock?.release().catch(() => {}); etat.wakeLock = null; }
 
-// Phases de l'entretien (bornes en minutes sur 20 min, proportionnelles en mode test)
-const PHASES = [
-  [0, 3, 'présentation du candidat (écoute-le sans l\'interrompre, puis 1 ou 2 questions sur son parcours)'],
-  [3, 8, 'exposé sur le sujet tiré (si c\'est terminé, passe à l\'approfondissement)'],
-  [8, 14, 'approfondissement du sujet : relances serrées, au moins 2 à 3 sur chaque point, contredis, interroge sur ce qui n\'a pas été abordé, lien avec le métier de gendarme'],
-  [14, 18, 'parcours, motivation, connaissance de la gendarmerie (grades, statut militaire, devoir de réserve, valeurs) et mises en situation de terrain avec complications enchaînées'],
-  [18, 20, 'question déstabilisante finale, puis mot de la fin'],
-];
-function noteTemps(ecoule, duree) {
-  const eq = (ecoule / duree) * 20; // minutes équivalentes sur 20
-  const ph = PHASES.find(([a, b]) => eq >= a && eq < b) || PHASES[PHASES.length - 1];
-  const m = Math.floor(ecoule / 60), sec = Math.round(ecoule % 60);
-  const t = duree >= 10 * 60 ? `${m} minutes` : `${m} min ${sec} s`;
-  return `NOTE INTERNE (ne pas lire à voix haute) : ${t} écoulées sur ${duree / 60} minutes. Phase en cours : ${ph[2]}. NE CONCLUS PAS : l'entretien continue, enchaîne avec une nouvelle question ou une relance.`;
-}
-
 async function demarrerEntretien() {
   if (!navigator.onLine) { toast(MESSAGES_ERREUR.reseau); return; }
   $('btn-demarrer-entretien').disabled = true;
+  toast('🎧 Pour un meilleur résultat, utilisez des écouteurs.', 'info', 7000);
   const reglages = lire('reglages', {});
   const duree = dureeEntretien();
   const reperes = new Set();
@@ -272,6 +340,7 @@ async function demarrerEntretien() {
     cle: cleApi(),
     modele: reglages.modeleLive,
     voix: reglages.voix || 'Charon',
+    sansEcouteurs: reglages.sansEcouteurs !== false, // activé par défaut : micro coupé pendant que le jury parle
     instructions: await instructionsJury(),
     onEtat: (t) => ($('etat-entretien').textContent = t),
     onTexte: (j) => afficherTranscription(j),
@@ -286,8 +355,8 @@ async function demarrerEntretien() {
       if (finDemandee || live.aDitAuRevoir) { setTimeout(terminerEntretien, 2500); return; }
       // Le jury a conclu trop tôt : l'appli seule décide de la fin, on le relance.
       const ecoule = (Date.now() - (etat.debutEntretien || Date.now())) / 1000;
-      if (dernier && !reperes.has('fin') && ecoule < duree - 60 && /au revoir|entretien est terminé|nous allons nous arrêter|merci pour cet échange/i.test(dernier.texte)) {
-        live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : ERREUR, l'entretien n'est PAS terminé (${Math.floor(ecoule / 60)} min écoulées sur ${duree / 60}). Ne conclus pas, ne dis pas au revoir. Reprends sans saluer et pose immédiatement une nouvelle question de la phase en cours ou de la suivante.`);
+      if (dernier && !reperes.has('fin') && ecoule < duree - (duree >= 10 * 60 ? 90 : 45) && /au revoir|entretien est terminé|nous allons nous arrêter|merci pour cet échange/i.test(dernier.texte)) {
+        live.consigne(`ERREUR : l'entretien n'est PAS terminé (${Math.floor(ecoule / 60)} min écoulées sur ${duree / 60}). Ne conclus pas, ne dis pas au revoir. Reprends sans saluer et pose immédiatement une nouvelle question de la phase en cours ou de la suivante.`);
       }
     },
     onPret: () => {
@@ -296,34 +365,18 @@ async function demarrerEntretien() {
       $('btn-retour').hidden = true;
       etat.debutEntretien = Date.now();
       etat.dureePrevue = duree;
-      const avertFin = duree >= 10 * 60 ? 60 : 15;
-      // Repère de temps régulier : toutes les 2 min (20 min) ou toutes les 20 s (mode test)
-      const pasRepere = duree >= 10 * 60 ? 120 : 20;
-      let aEnvoyer = null, depuis = 0;
-      const emettre = () => {
-        if (!aEnvoyer || !live.prete) return;
-        live.envoyerTexte(aEnvoyer);
-        aEnvoyer = null;
-      };
+      const avertFin = duree >= 10 * 60 ? 60 : 30;
+      // Aucun message périodique : le jury suit sa structure (instructions système). L'appli n'envoie
+      // qu'une consigne de conclusion à l'approche de la fin, quand plus personne ne parle.
       lancerMinuteur(duree, 'chrono-entretien', () => {
         finDemandee = true;
-        live.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : le temps est écoulé. Conclus maintenant en une phrase et dis au revoir.');
+        live.consigne('Le temps est écoulé. Conclus maintenant en une phrase et dis au revoir.');
         if (live.aDitAuRevoir) setTimeout(terminerEntretien, 1500);
         setTimeout(terminerEntretien, 20000); // filet de sécurité
       }, (ecoule) => {
-        // Le repère part de préférence pendant que le candidat parle (il est fusionné avec sa réponse),
-        // sinon après 45 s d'attente si le jury ne parle pas.
-        if (aEnvoyer && !live.juryParle && (live.dernierRole === 'candidat' || Date.now() - depuis > 45000)) emettre();
-        const n = Math.floor(ecoule / pasRepere);
-        if (n >= 1 && !reperes.has('r' + n) && !reperes.has('fin') && ecoule < duree - avertFin) {
-          reperes.add('r' + n);
-          aEnvoyer = noteTemps(ecoule, duree);
-          depuis = Date.now();
-        }
         if (ecoule >= duree - avertFin && !reperes.has('fin')) {
           reperes.add('fin');
-          aEnvoyer = null;
-          live.envoyerTexte(`NOTE INTERNE (ne pas lire à voix haute) : il reste ${avertFin === 60 ? 'une minute' : 'très peu de temps'}. Pose ta question finale déstabilisante si ce n'est pas fait, laisse-lui la parole pour un mot de la fin, puis conclus et dis au revoir.`);
+          live.consigneQuandCalme('Il reste très peu de temps. Pose ta question finale déstabilisante si ce n\'est pas déjà fait, laisse le candidat conclure en un mot, puis remercie-le et dis au revoir.');
         }
       });
     },
@@ -575,6 +628,7 @@ function afficherReglages() {
   remplir($('choix-modele-texte'), m.texte, r.modeleTexte);
   $('choix-voix').value = r.voix || 'Charon';
   $('mode-test').checked = !!r.modeTest;
+  $('sans-ecouteurs').checked = r.sansEcouteurs !== false;
   $('mode-debug').checked = !!r.debug;
   $('version').textContent = `Version ${VERSION}`;
   afficher('reglages', 'Réglages');
@@ -585,6 +639,8 @@ function majReglage(cle, val) { const r = lire('reglages', {}); r[cle] = val; ec
 function allerAccueil() {
   const p = lire('profil', {});
   $('bonjour').textContent = p.prenom ? `Bonjour ${p.prenom} 👋` : 'Bonjour 👋';
+  $('version-accueil').textContent = `Jury Blanc v${VERSION}`;
+  $('bandeau-test').hidden = !lire('reglages', {}).modeTest;
   afficher('accueil');
 }
 
@@ -612,11 +668,17 @@ function brancher() {
   $('champ-cle').onkeydown = (e) => { if (e.key === 'Enter') validerCle(); }; // pas de « return false » : ça bloquerait la saisie sur ordinateur
   $('form-profil').onsubmit = enregistrerProfil;
   $('btn-nouvelle').onclick = () => {
-    $('carte-sujet').hidden = true;
-    $('btn-commencer-prepa').hidden = true;
     $('btn-tirer').textContent = '🎲 Tirer un sujet';
-    afficher('tirage', 'Tirage au sort');
+    montrerOnglet(false);
+    reinitFormPerso();
+    afficher('tirage', 'Choix du sujet');
   };
+  $('onglet-hasard').onclick = () => montrerOnglet(false);
+  $('onglet-perso').onclick = () => montrerOnglet(true);
+  $('form-perso').onsubmit = enregistrerSujetPerso;
+  $('btn-perso-annuler').onclick = reinitFormPerso;
+  $('liste-perso').onclick = actionSujetPerso;
+  $('lien-test').onclick = (e) => { e.preventDefault(); afficherReglages(); };
   $('btn-tirer').onclick = tirerSujet;
   $('btn-commencer-prepa').onclick = commencerPrepa;
   $('btn-fin-prepa').onclick = finPrepa;
@@ -639,6 +701,7 @@ function brancher() {
   $('btn-modif-profil').onclick = () => { remplirProfil(); afficher('profil', 'Mon profil'); };
   $('choix-voix').onchange = (e) => majReglage('voix', e.target.value);
   $('mode-test').onchange = (e) => majReglage('modeTest', e.target.checked);
+  $('sans-ecouteurs').onchange = (e) => majReglage('sansEcouteurs', e.target.checked);
   $('mode-debug').onchange = (e) => majReglage('debug', e.target.checked);
   $('choix-modele-live').onchange = (e) => majReglage('modeleLive', e.target.value);
   $('choix-modele-texte').onchange = (e) => majReglage('modeleTexte', e.target.value);

@@ -111,3 +111,21 @@ details { color: var(--gris); }
 label.case { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
 label.case input { width: 26px; height: 26px; flex: none; }
 .mention { text-align: center; color: var(--gris); font-size: 12px; padding: 0 16px calc(env(safe-area-inset-bottom) + 16px); }
+
+.onglets { display: flex; gap: 8px; }
+.onglet { flex: 1; font: inherit; font-weight: 700; min-height: 48px; border-radius: var(--rayon); border: 2px solid var(--nuit); background: #fff; color: var(--nuit); cursor: pointer; }
+.onglet.actif { background: var(--nuit); color: #fff; }
+.titre-liste { margin: 8px 0 0; color: var(--nuit); }
+.liste-perso { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.liste-perso li { background: #fff; border-radius: var(--rayon); padding: 12px 14px; border-left: 6px solid var(--or); }
+.liste-perso .q { font-weight: 700; color: var(--nuit); margin: 0 0 8px; }
+.liste-perso .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.liste-perso .actions button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 2px solid var(--nuit); background: #fff; color: var(--nuit); cursor: pointer; }
+.liste-perso .actions .suppr { border-color: var(--rouge); color: var(--rouge); }
+.bloc-test { border: 2px dashed var(--or); }
+.bloc-test .aide { margin-top: 6px; }
+.conseil { text-align: center; font-weight: 700; color: var(--nuit); margin: 0; }
+.version { text-align: center; font-size: 13px; }
+.bandeau a { color: inherit; }
+.panneau { display: flex; flex-direction: column; gap: 14px; }
+.panneau[hidden] { display: none; }

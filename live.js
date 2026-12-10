@@ -87,6 +87,8 @@ export class EntretienLive {
       this.stats.niveau = pic;
       this.stats.niveauMax = Math.max(this.stats.niveauMax, pic);
       if (pic > 0.02) this.stats.sonDetecte = true;
+      // Sans écouteurs : on n'envoie rien tant que le jury parle (sinon il s'entend lui-même via le micro).
+      if (this.o.sansEcouteurs && this.juryEcoute()) return;
       const morceau = b64FromBuffer(ev.data.pcm);
       if (this.prete && this.ws?.readyState === WebSocket.OPEN) {
         this.envoyerAudio(morceau);
@@ -102,6 +104,11 @@ export class EntretienLive {
     }, 15000);
     this.gainSortie = this.ctx.createGain();
     this.gainSortie.connect(this.ctx.destination);
+  }
+
+  // Vrai tant que de l'audio du jury est en cours de lecture (+ 0,5 s de traîne pour l'écho de la pièce)
+  juryEcoute() {
+    return this.juryParle || (!!this.ctx && this.prochainSon > 0 && this.ctx.currentTime < this.prochainSon + 0.5);
   }
 
   jouer(b64) {
@@ -199,6 +206,24 @@ export class EntretienLive {
     this.envoyer({ realtimeInput: { text: texte } });
   }
 
+  // L'API Live n'a pas de canal « système » en cours de séance : tout texte est un tour « utilisateur ».
+  // On l'étiquette donc sans ambiguïté, et on ne s'en sert que pour les événements indispensables.
+  consigne(texte) {
+    this.envoyerTexte(`[CONSIGNE AUTOMATIQUE DE L'ORGANISATION — ce n'est PAS le candidat qui parle. Ne la lis pas, ne la cite pas, n'y fais pas allusion.] ${texte}`);
+  }
+
+  // Envoie la consigne quand plus personne ne parle (jury muet, candidat silencieux depuis 1,5 s),
+  // au plus tard après maxMs, pour ne jamais couper la parole ni se faire passer pour le candidat.
+  consigneQuandCalme(texte, maxMs = 15000) {
+    const debut = Date.now();
+    const essai = () => {
+      if (this.arretVolontaire) return;
+      const calme = !this.juryEcoute() && Date.now() - (this.derniereParoleCandidat || 0) > 1500;
+      if (calme || Date.now() - debut > maxMs) this.consigne(texte); else setTimeout(essai, 400);
+    };
+    essai();
+  }
+
   recevoir(m) {
     if (m.setupComplete) {
       const premiere = !this.dejaDemarre;
@@ -208,11 +233,11 @@ export class EntretienLive {
       this.o.onEtat?.('À vous…');
       if (premiere) {
         this.o.onPret?.();
-        this.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : le candidat entre dans la salle et s\'assoit. Commence l\'entretien.');
+        this.consigne('Le candidat entre dans la salle et s\'assoit. Commence l\'entretien par l\'accueil.');
       } else {
         this.stats.reconnexions++;
         if (this.repriseSansHandle) {
-          this.envoyerTexte('NOTE INTERNE (ne pas lire à voix haute) : la liaison a été brièvement coupée. Reprends exactement là où vous en étiez, sans saluer à nouveau ; si ta dernière question est restée sans réponse, repose-la brièvement.');
+          this.consigne('La liaison a été brièvement coupée. Reprends exactement là où vous en étiez, sans saluer à nouveau ; si ta dernière question est restée sans réponse, repose-la brièvement.');
         }
         const t = this.tampon; this.tampon = [];
         for (const m of t) this.envoyerAudio(m);
@@ -240,7 +265,7 @@ export class EntretienLive {
         if (p.inlineData?.data) this.jouer(p.inlineData.data);
       }
       if (this.o.debug) console.debug('[live]', Object.keys(sc).join(','), sc.inputTranscription?.text || '');
-      if (sc.inputTranscription?.text) this.ajouterTexte('candidat', sc.inputTranscription.text);
+      if (sc.inputTranscription?.text) { this.derniereParoleCandidat = Date.now(); this.ajouterTexte('candidat', sc.inputTranscription.text); }
       if (sc.outputTranscription?.text) this.ajouterTexte('jury', sc.outputTranscription.text);
       if (sc.turnComplete || sc.interrupted) this.dernierRole = null; // prochaine réplique = nouvelle bulle
       if (sc.turnComplete) {
